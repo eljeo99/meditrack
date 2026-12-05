@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#173B57">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>MediTrack</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clinical, reassuring — a shipped healthcare app, not a mock.
+   IDEA: a pharmacist's pill organiser: one tidy day, each dose a labelled slot.
+   PICTURE: the app itself — progress ring + today's dose cards are the first screen.
+   COLOUR and TYPE: spec palette (navy, blue, teal on #F5F8FB); Inter / IBM Plex Sans Arabic.
+   LAYOUT: phone-width column, bottom navigation, framed as a device on wide screens. */
+:root{--navy:#173B57;--blue:#2878B5;--teal:#24A6A0;--lteal:#E7F6F4;--bg:#F5F8FB;--card:#FFFFFF;--ink:#243746;--sub:#718096;--line:#E4EBF1;--ok:#299D73;--warn:#F2A541;--err:#DC5C62;--mblue:#EAF2F9;--gray:#A0AEC0;--okbg:#E6F5EE;--warnbg:#FDF3E3;--errbg:#FBEAEB;--shadow:0 1px 3px rgba(23,59,87,.06),0 4px 14px rgba(23,59,87,.05)}
+.dark{--navy:#DCE8F2;--blue:#5AA2DB;--teal:#3CC2BB;--lteal:#173634;--bg:#0F1A24;--card:#17242F;--ink:#E3EAF0;--sub:#93A3B5;--line:#253543;--mblue:#1A2C3D;--okbg:#16302A;--warnbg:#33291A;--errbg:#3A2023;--shadow:none}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%}
+body{background:#DDE6EE;font:15px/1.5 Inter,"IBM Plex Sans Arabic",system-ui,sans-serif;color:#243746;overflow-x:clip}
+[dir=rtl] body,[dir=rtl] .app{font-family:"IBM Plex Sans Arabic",Inter,system-ui,sans-serif}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.stage{min-height:100%;display:flex;justify-content:center;align-items:center;padding:24px}
+.app{position:relative;width:400px;height:min(860px,calc(100vh - 48px));background:var(--bg);color:var(--ink);border-radius:36px;overflow:hidden;box-shadow:0 30px 60px rgba(23,59,87,.25),0 0 0 10px #10202D;display:flex;flex-direction:column}
+@media(max-width:520px),(display-mode:standalone){.stage{padding:0;display:block}.app{width:100%;height:100vh;height:100dvh;border-radius:0;box-shadow:none}}
+.scrollv{flex:1;overflow-y:auto;overflow-x:hidden;padding:20px 20px 28px;scroll-behavior:smooth}
+.boot{flex:1;display:grid;place-items:center;color:var(--sub)}
+h1{font-size:26px;line-height:1.2;margin:0;color:var(--navy);font-weight:700;text-wrap:balance}
+h2{font-size:18px;margin:0;color:var(--navy);font-weight:600}
+h3{font-size:16px;margin:0;color:var(--ink);font-weight:600}
+p{margin:0}
+.sub{color:var(--sub);font-size:13px}
+.muted{color:var(--sub)}
+.row{display:flex;align-items:center;gap:12px}
+.between{justify-content:space-between}
+.stack{display:flex;flex-direction:column;gap:12px}
+.gap8{gap:8px}.gap16{gap:16px}.gap24{gap:24px}
+.mt8{margin-top:8px}.mt16{margin-top:16px}.mt24{margin-top:24px}
+.card{background:var(--card);border-radius:16px;padding:16px;box-shadow:var(--shadow);border:1px solid var(--line)}
+.card.info{background:var(--lteal);border-color:transparent;box-shadow:none}
+.card.tap{cursor:pointer;transition:transform .15s}
+.card.tap:active{transform:scale(.985)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 18px;border-radius:12px;border:0;font:600 15px/1 inherit;font-family:inherit;cursor:pointer;background:var(--blue);color:#fff;transition:filter .15s,transform .1s;text-decoration:none}
+.btn:active{transform:scale(.98)}
+.btn:hover{filter:brightness(1.06)}
+.btn.block{width:100%}
+.btn.ghost{background:transparent;color:var(--blue);border:1.5px solid var(--line)}
+.btn.soft{background:var(--mblue);color:var(--blue)}
+.btn.teal{background:var(--teal)}
+.btn.danger{background:var(--err)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px;border-radius:10px}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.link{background:none;border:0;color:var(--blue);font:600 14px inherit;font-family:inherit;cursor:pointer;padding:6px 0}
+.icon-btn{width:44px;height:44px;border-radius:12px;border:0;background:var(--card);color:var(--navy);display:grid;place-items:center;cursor:pointer;position:relative;box-shadow:var(--shadow)}
+.icon-btn .dot{position:absolute;top:9px;inset-inline-end:10px;width:9px;height:9px;border-radius:50%;background:var(--err);border:2px solid var(--card)}
+svg.lucide{width:20px;height:20px;stroke-width:2;flex:none}
+:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:var(--ink)}
+label.f .opt{font-weight:400;color:var(--sub)}
+.inp,select.inp,textarea.inp{width:100%;min-height:48px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);padding:10px 14px;font:16px inherit;font-family:inherit}
+textarea.inp{min-height:84px;resize:vertical}
+.inp:focus{border-color:var(--blue);outline:none}
+.inp.bad{border-color:var(--err)}
+.err{color:var(--err);font-size:12px;font-weight:500}
+.pw{position:relative}.pw .inp{padding-inline-end:48px}
+.pw button{position:absolute;inset-inline-end:2px;top:2px;width:44px;height:44px;border:0;background:none;color:var(--sub);cursor:pointer}
+.check{display:flex;gap:10px;align-items:flex-start;font-size:14px;cursor:pointer}
+.check input{width:20px;height:20px;margin-top:2px;accent-color:var(--blue);flex:none}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:40px;padding:0 14px;border-radius:20px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);font:500 14px inherit;font-family:inherit;cursor:pointer}
+.chip.on{background:var(--blue);border-color:var(--blue);color:#fff}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:600;padding:3px 10px;border-radius:20px;white-space:nowrap}
+.pill svg.lucide{width:14px;height:14px}
+.s-taken{background:var(--okbg);color:var(--ok)}
+.s-upcoming,.s-due{background:var(--mblue);color:var(--blue)}
+.s-missed{background:var(--errbg);color:var(--err)}
+.s-skipped{background:var(--line);color:var(--sub)}
+.r-ok{background:var(--okbg);color:var(--ok)}.r-warn{background:var(--warnbg);color:#B8741A}.r-bad{background:var(--errbg);color:var(--err)}
+.dark .r-warn{color:var(--warn)}
+.demo{background:#FFF4DF;color:#8A5A12;font-size:12px;font-weight:600;padding:6px 20px;display:flex;align-items:center;gap:6px;justify-content:center}
+.dark .demo{background:#33291A;color:var(--warn)}
+.demo svg.lucide{width:14px;height:14px}
+</style>
+
+<div class="stage"><div class="app" id="app"><div class="boot">Loading MediTrack…</div></div></div>
+
+<style>
+.nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));background:var(--card);border-top:1px solid var(--line);padding:6px 4px 10px;flex:none}
+.nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:3px;font:500 11px inherit;font-family:inherit;color:var(--gray);cursor:pointer;min-height:52px;justify-content:center;transition:color .2s}
+.nav button.on{color:var(--blue)}
+.nav button.on svg{transform:translateY(-1px)}
+.nav svg.lucide{width:22px;height:22px;transition:transform .2s}
+.topbar{display:flex;align-items:center;gap:8px;padding:14px 12px 10px;background:var(--bg);flex:none}
+.topbar h2{flex:1;text-align:center;font-size:17px}
+.topbar .sp{width:44px}
+.logo{display:flex;align-items:center;gap:10px}
+.logo b{font-size:22px;color:var(--navy);letter-spacing:-.3px}
+.logo b span{color:var(--teal)}
+.avatar{width:44px;height:44px;border-radius:50%;background:var(--mblue);color:var(--blue);display:grid;place-items:center;font-weight:700;flex:none}
+.ring{position:relative;width:118px;height:118px;flex:none}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring .v{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+.ring .v b{font-size:28px;color:var(--navy);line-height:1}
+.ring circle{transition:stroke-dashoffset .8s ease}
+.big{font-size:28px;font-weight:700;color:var(--navy);line-height:1.1}
+.dose{display:flex;gap:12px;align-items:center}
+.medic{width:48px;height:48px;border-radius:14px;display:grid;place-items:center;flex:none;background:var(--mblue);color:var(--blue)}
+.medic.t{background:var(--lteal);color:var(--teal)}
+.dose .tm{font-weight:600;color:var(--navy);white-space:nowrap;font-size:14px}
+.qa{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qa button{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:8px;font:500 11.5px/1.25 inherit;font-family:inherit;color:var(--ink);cursor:pointer;text-align:center;min-height:88px}
+.qa .qi{width:40px;height:40px;border-radius:12px;display:grid;place-items:center}
+.stat{flex:1;text-align:center;padding:12px 4px}
+.stat b{display:block;font-size:24px;color:var(--navy)}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:var(--mblue);border-radius:12px;padding:4px}
+.seg button{border:0;background:none;min-height:40px;border-radius:9px;font:600 14px inherit;font-family:inherit;color:var(--sub);cursor:pointer}
+.seg button.on{background:var(--card);color:var(--blue);box-shadow:var(--shadow)}
+.tl{position:relative;padding-inline-start:22px}
+.tl::before{content:"";position:absolute;inset-inline-start:6px;top:8px;bottom:8px;width:2px;background:var(--line)}
+.tl .it{position:relative}
+.tl .it::before{content:"";position:absolute;inset-inline-start:-21px;top:22px;width:12px;height:12px;border-radius:50%;background:var(--c,var(--blue));border:2px solid var(--bg)}
+.wk{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
+.wk button{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:8px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px;font-family:inherit;color:var(--ink);min-height:84px}
+.wk button.sel{border-color:var(--blue);box-shadow:0 0 0 2px var(--blue) inset}
+.wk .d{font-size:11px;color:var(--sub)}.wk .n{font-weight:700;font-size:16px}
+.dots{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;max-width:36px}
+.dots i{width:7px;height:7px;border-radius:50%;display:block}
+.mo{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;text-align:center}
+.mo .h{font-size:11px;color:var(--sub);padding:4px 0}
+.mo button{aspect-ratio:1;border:0;border-radius:10px;font:600 13px inherit;font-family:inherit;cursor:pointer;background:var(--card);color:var(--ink)}
+.mo button.sel{outline:2px solid var(--blue)}
+.mo .a3{background:var(--okbg);color:var(--ok)}.mo .a2{background:var(--warnbg);color:#B8741A}.mo .a1{background:var(--errbg);color:var(--err)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--sub)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:5px;vertical-align:-1px}
+.bar{height:8px;border-radius:8px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;border-radius:8px}
+.kv{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 16px;font-size:14px}
+.kv dt{color:var(--sub)}.kv dd{margin:0;text-align:end;font-weight:500;overflow-wrap:anywhere}
+.list .li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer;min-height:52px;background:none;border-left:0;border-right:0;border-top:0;width:100%;font:inherit;color:inherit;text-align:start}
+.list .li:last-child{border-bottom:0}
+.list .li .grow{flex:1}
+.flip{transform:scaleX(1)}[dir=rtl] .flip{transform:scaleX(-1)}
+.empty{text-align:center;padding:32px 16px;color:var(--sub)}
+.empty .ei{width:64px;height:64px;border-radius:20px;background:var(--mblue);color:var(--blue);display:grid;place-items:center;margin:0 auto 12px}
+.empty .ei svg.lucide{width:30px;height:30px}
+details.acc{border-bottom:1px solid var(--line)}
+details.acc summary{cursor:pointer;padding:14px 0;font-weight:600;list-style:none;display:flex;justify-content:space-between;align-items:center}
+details.acc summary::-webkit-details-marker{display:none}
+details.acc[open] summary svg{transform:rotate(180deg)}
+details.acc div{padding-bottom:14px;color:var(--ink);font-size:14px;white-space:pre-wrap}
+.msgs{display:flex;flex-direction:column;gap:10px}
+.msg{max-width:82%;padding:10px 14px;border-radius:16px;font-size:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg.me{align-self:flex-end;background:var(--blue);color:#fff;border-end-end-radius:4px}
+.msg.them{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-end-start-radius:4px}
+.msg small{display:block;opacity:.75;font-size:11px;margin-top:4px}
+.composer{display:flex;gap:8px;padding:10px 12px;background:var(--card);border-top:1px solid var(--line);flex:none}
+.composer .inp{min-height:44px}
+.toggle{position:relative;width:48px;height:28px;flex:none}
+.toggle input{opacity:0;width:100%;height:100%;position:absolute;margin:0;cursor:pointer;z-index:1}
+.toggle span{position:absolute;inset:0;border-radius:20px;background:var(--line);transition:background .2s}
+.toggle span::after{content:"";position:absolute;top:3px;inset-inline-start:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.2)}
+.toggle input:checked+span{background:var(--blue)}
+.toggle input:checked+span::after{transform:translateX(20px)}
+[dir=rtl] .toggle input:checked+span::after{transform:translateX(-20px)}
+.sheet-bg{position:absolute;inset:0;background:rgba(15,30,45,.45);z-index:20;display:flex;align-items:flex-end;animation:fade .2s}
+.sheet{background:var(--card);width:100%;border-radius:24px 24px 0 0;padding:20px 20px 24px;max-height:88%;overflow-y:auto;animation:up .25s ease}
+.sheet .grab{width:40px;height:4px;border-radius:4px;background:var(--line);margin:-6px auto 14px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}}
+.toast{position:absolute;inset-inline:12px;top:12px;z-index:30;background:var(--navy);color:#fff;border-radius:16px;padding:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);animation:drop .3s ease}
+.dark .toast{background:#24394C}
+.toast .row{color:#fff}
+.toast .btn.sm{background:rgba(255,255,255,.15)}
+.toast .btn.sm.p{background:var(--teal)}
+@keyframes drop{from{transform:translateY(-20px);opacity:0}}
+.welcome{flex:1;display:flex;flex-direction:column;padding:32px 24px 28px;background:var(--navy);color:#fff;overflow-y:auto}
+.dark .welcome{background:#0B1520}
+.welcome h1{color:#fff;font-size:30px}
+.welcome .hero{flex:1;display:grid;place-items:center;padding:12px 0}
+.welcome .btn.ghost{color:#fff;border-color:rgba(255,255,255,.3)}
+.welcome .link{color:#8FD3CF}
+.step-dots{display:flex;gap:6px}.step-dots i{height:6px;width:18px;border-radius:6px;background:var(--line)}.step-dots i.on{background:var(--blue);width:28px}
+.disc{font-size:12px;color:var(--sub);display:flex;gap:8px;align-items:flex-start}
+.disc svg.lucide{width:16px;height:16px;color:var(--teal);margin-top:1px}
+.fade-in{animation:fade .25s ease}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<script>
+{
+// ===================== i18n =====================
+const AR={
+"Home":"الرئيسية","My Medicines":"أدويتي","Schedule":"الجدول","Refills":"إعادة الصرف","Profile":"الملف الشخصي",
+"Your medication routine, made simpler.":"روتين أدويتك، بشكل أبسط.",
+"MediTrack keeps your medicines, dose reminders and refills in one place, with pharmacist-informed support when you have a question.":"يجمع MediTrack أدويتك وتذكيرات الجرعات وإعادة الصرف في مكان واحد، مع دعم صيدلي عند وجود سؤال.",
+"Get Started":"ابدأ الآن","Log In":"تسجيل الدخول","Try the demo account":"جرّب الحساب التجريبي","Pharmacist demo":"عرض الصيدلي التجريبي",
+"Create account":"إنشاء حساب","Full name":"الاسم الكامل","Email address":"البريد الإلكتروني","Password":"كلمة المرور","Confirm password":"تأكيد كلمة المرور","Phone number":"رقم الهاتف","optional":"اختياري",
+"I agree to the Terms and Privacy Policy":"أوافق على الشروط وسياسة الخصوصية","Already have an account?":"لديك حساب بالفعل؟","New to MediTrack?":"جديد على MediTrack؟",
+"Remember me":"تذكرني","Forgot password?":"نسيت كلمة المرور؟","Welcome back":"مرحبًا بعودتك",
+"Good morning":"صباح الخير","Good afternoon":"مساء الخير","Good evening":"مساء الخير",
+"Let's keep your medication routine on track.":"لنحافظ على روتين أدويتك منتظمًا.",
+"Today's medication progress":"تقدم أدوية اليوم","{n} of {m} doses completed":"{n} من {m} جرعات مكتملة","Completed":"مكتملة","Remaining":"متبقية",
+"Upcoming medications":"الأدوية القادمة","Quick actions":"إجراءات سريعة","Add Medication":"إضافة دواء","View Schedule":"عرض الجدول","Refill Tracker":"متابعة الصرف","Ask a Pharmacist":"اسأل صيدليًا",
+"Organization summary":"ملخص التنظيم","Active medications":"أدوية نشطة","Doses left today":"جرعات متبقية اليوم","Refill soon":"تحتاج صرفًا قريبًا",
+"Mark as Taken":"تم التناول","Skip":"تخطي","Snooze":"تأجيل","Undo":"تراجع","Taken":"تم","Upcoming":"قادمة","Missed":"فائتة","Skipped":"متخطاة","Due now":"حان الوقت",
+"Consistency makes medication management easier.":"الانتظام يجعل تنظيم الأدوية أسهل.","Small routines add up — one dose at a time.":"العادات الصغيرة تتراكم — جرعة بعد جرعة.","Every day is a fresh start for your routine.":"كل يوم بداية جديدة لروتينك.",
+"Notifications":"الإشعارات","Mark all as read":"تحديد الكل كمقروء","Save Medication":"حفظ الدواء","Cancel":"إلغاء","Edit Medication":"تعديل الدواء","Medication details":"تفاصيل الدواء",
+"Daily":"يومي","Weekly":"أسبوعي","Monthly":"شهري","Today":"اليوم","Log out":"تسجيل الخروج","Language":"اللغة","Theme":"المظهر","Light":"فاتح","Dark":"داكن","System":"النظام",
+"Settings":"الإعدادات","Account":"الحساب","Privacy and Security":"الخصوصية والأمان","Application":"التطبيق","Caregivers":"مقدمو الرعاية","Medicine information":"معلومات الأدوية","Pharmacist support":"دعم الصيدلي",
+"Next":"التالي","Back":"رجوع","Skip question":"تخطي السؤال","Finish":"إنهاء","Save":"حفظ","Delete":"حذف","Archive":"أرشفة","Restore":"استعادة","Close":"إغلاق","Send":"إرسال",
+"Estimated supply":"المخزون المتوقع","{n} days":"{n} يوم","Mark as Refilled":"تم إعادة الصرف","Sufficient supply":"مخزون كافٍ","Refill approaching":"اقترب موعد الصرف","Refill needed":"يلزم الصرف",
+"Demo account — fictional sample data, not real patient information":"حساب تجريبي — بيانات خيالية وليست معلومات مرضى حقيقية",
+"No medications yet":"لا توجد أدوية بعد","Add your first medication from your prescription label.":"أضف أول دواء من ملصق الوصفة.",
+"All doses for today are recorded.":"تم تسجيل جميع جرعات اليوم.","Reset Demo Data":"إعادة ضبط البيانات التجريبية","Disclaimer":"إخلاء المسؤولية",
+"MediTrack supports medication organization and general education. It does not replace professional medical advice, diagnosis, or treatment. Always confirm medication instructions and treatment changes with your healthcare professional.":"يدعم MediTrack تنظيم الأدوية والتثقيف العام. ولا يغني عن الاستشارة الطبية المتخصصة أو التشخيص أو العلاج. تأكد دائمًا من تعليمات الأدوية وأي تغييرات في العلاج مع مقدم الرعاية الصحية.",
+"Dose history":"سجل الجرعات","Active":"نشط","Archived":"مؤرشف","Log a dose":"تسجيل جرعة","As needed":"عند الحاجة",
+"Every day":"كل يوم","Help center":"مركز المساعدة","About MediTrack":"عن MediTrack","Delete account":"حذف الحساب","Download personal data":"تنزيل البيانات الشخصية","Audit log":"سجل التدقيق",
+"Invite caregiver":"دعوة مقدم رعاية","Revoke":"إلغاء الوصول","Accept":"قبول","Decline":"رفض","Pending":"قيد الانتظار","Accepted":"مقبولة",
+"Reminders":"التذكيرات","Snooze duration":"مدة التأجيل","Reminder sound":"صوت التذكير","Refill alerts":"تنبيهات الصرف","Grace period before a dose shows as missed":"مهلة قبل اعتبار الجرعة فائتة",
+"Edit profile":"تعديل الملف الشخصي","Change password":"تغيير كلمة المرور","Contact support":"تواصل مع الدعم","Terms and conditions":"الشروط والأحكام","Privacy policy":"سياسة الخصوصية",
+"Pharmacist dashboard":"لوحة الصيدلي","Open questions":"أسئلة مفتوحة","Resolved":"تم الحل","Mark resolved":"تحديد كمحلول","Reviewed articles":"مقالات مراجَعة","Add reviewed article":"إضافة مقال مراجَع",
+"Type your question…":"اكتب سؤالك…","Non-urgent questions only. For urgent symptoms, call emergency services or go to the nearest emergency department.":"للأسئلة غير العاجلة فقط. في حالة الأعراض العاجلة اتصل بالطوارئ أو توجه لأقرب قسم طوارئ.",
+"doses":"جرعات","Add":"إضافة","left":"متبقٍ","Medication name":"اسم الدواء","Generic name":"الاسم العلمي","Brand name":"الاسم التجاري","Strength":"التركيز","Dosage form":"الشكل الصيدلاني","Dose amount":"مقدار الجرعة","Route of administration":"طريقة الإعطاء","Frequency":"عدد المرات","Scheduled times":"مواعيد الجرعات","Start date":"تاريخ البدء","End date":"تاريخ الانتهاء","Quantity available":"الكمية المتوفرة","Instructions":"التعليمات","Additional notes":"ملاحظات إضافية","Prescriber":"الطبيب الواصف","Notes":"ملاحظات",
+"Once daily":"مرة يوميًا","Twice daily":"مرتان يوميًا","Three times daily":"ثلاث مرات يوميًا","Four times daily":"أربع مرات يوميًا","Every specified number of hours":"كل عدد محدد من الساعات","Specific days of the week":"أيام محددة من الأسبوع","As needed (PRN)":"عند الحاجة","Every {n} hours":"كل {n} ساعات",
+"Tablet":"قرص","Capsule":"كبسولة","Syrup":"شراب","Oral solution":"محلول فموي","Injection":"حقنة","Cream":"كريم","Ointment":"مرهم","Drops":"قطرات","Inhaler":"بخاخ","Other":"أخرى","Oral":"عن طريق الفم",
+"Remaining supply":"المخزون المتبقي","units":"وحدة","About {n} days at {u} per day":"حوالي {n} يوم بمعدل {u} يوميًا","Update quantity":"تحديث الكمية","Refill history":"سجل إعادة الصرف","No refills recorded yet.":"لا توجد عمليات صرف مسجلة بعد.","available":"متوفر","{u} per day":"{u} يوميًا",
+"Supply is estimated from your recorded doses and your schedule. MediTrack never orders medicines for you.":"يُقدَّر المخزون من الجرعات المسجلة وجدولك. لا يطلب MediTrack الأدوية نيابةً عنك.",
+"No doses scheduled for this day.":"لا توجد جرعات مجدولة لهذا اليوم.","90%+ taken":"تم تناول 90%+","under 60%":"أقل من 60%","Dose recorded":"تم تسجيل الجرعة","Refill saved":"تم حفظ الصرف","Medication saved":"تم حفظ الدواء",
+"It's time for your scheduled medication.":"حان موعد دوائك المجدول.","You have an upcoming medication reminder.":"لديك تذكير بدواء قادم.","You may need to refill one of your medications soon.":"قد تحتاج قريبًا إلى إعادة صرف أحد أدويتك.",
+"Not recorded yet. If you took it, you can still mark it. Do not take an extra dose to make up for a missed one — ask your pharmacist if unsure.":"لم تُسجَّل بعد. إذا تناولتها يمكنك تسجيلها الآن. لا تتناول جرعة إضافية لتعويض جرعة فائتة — اسأل الصيدلي إن لم تكن متأكدًا.",
+"Refill reminder":"تذكير بإعادة الصرف","Pharmacist-reviewed education":"تثقيف راجعه صيدلي","Notification preferences":"تفضيلات الإشعارات","Manage email":"إدارة البريد الإلكتروني","Connected devices":"الأجهزة المتصلة","Permissions":"الأذونات",
+"Saved to your Claude account":"محفوظ في حساب Claude","Saved in this browser":"محفوظ في هذا المتصفح","Skip this dose?":"تخطي هذه الجرعة؟","Skip dose":"تخطي الجرعة","Forgot":"نسيت","Felt unwell":"شعرت بتوعك","Ran out":"نفد الدواء","Advised by my doctor":"بنصيحة طبيبي",
+"What is your age group?":"ما فئتك العمرية؟","Do you currently take medications?":"هل تتناول أدوية حاليًا؟","Approximately how many medications do you take?":"كم عدد الأدوية التي تتناولها تقريبًا؟","Would you like to enable medication notifications?":"هل ترغب في تفعيل إشعارات الأدوية؟","Would you like to connect a caregiver?":"هل ترغب في ربط مقدم رعاية؟",
+"Yes":"نعم","No":"لا","Not sure":"لست متأكدًا","Yes, remind me":"نعم، ذكّرني","Not now":"ليس الآن","Yes, later in settings":"نعم، لاحقًا من الإعدادات","No thanks":"لا شكرًا","Prefer not to say":"أفضل عدم الإجابة","6 or more":"6 أو أكثر","Question {n} of {m}":"السؤال {n} من {m}","One important note":"ملاحظة مهمة",
+"Medication information in MediTrack is entered by you. Always check it against your current prescription label or your pharmacist’s instructions.":"معلومات الأدوية في MediTrack تُدخلها أنت. راجعها دائمًا مع ملصق وصفتك الحالية أو تعليمات الصيدلي.",
+"No pharmacist assigned yet":"لم يُعيَّن صيدلي بعد","Example questions":"أمثلة على الأسئلة","How should I store this medication?":"كيف أحفظ هذا الدواء؟","What does this prescription instruction mean?":"ماذا تعني تعليمات هذه الوصفة؟","Can you explain a medication's common side effects?":"هل يمكنك شرح الآثار الجانبية الشائعة لدواء ما؟","You":"أنت",
+"All":"الكل","Schedule changes":"تغييرات الجدول","Caregiver activity":"نشاط مقدم الرعاية","Pharmacist replies":"ردود الصيدلي","Announcements":"إعلانات","No notifications here yet.":"لا توجد إشعارات بعد.","Time zone":"المنطقة الزمنية","Enter details exactly as written on your prescription label or as instructed by your healthcare professional. MediTrack does not suggest doses.":"أدخل البيانات كما هي مكتوبة على ملصق الوصفة أو حسب تعليمات مقدم الرعاية الصحية. لا يقترح MediTrack أي جرعات.","Saved on this device":"محفوظ على هذا الجهاز","Search medicines":"ابحث عن دواء","Source":"المصدر","Last reviewed":"آخر مراجعة","Reviewed by":"راجعه",
+};
+let LANG='en';
+const t=(k,v)=>{let s=(LANG==='ar'&&AR[k])||k;if(v)for(const x in v)s=s.split('{'+x+'}').join(v[x]);return s};
+
+// ===================== utils =====================
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10)+Date.now().toString(36).slice(-4);
+const pad=n=>String(n).padStart(2,'0');
+const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
+const parseYmd=s=>{const[a,b,c]=s.split('-').map(Number);return new Date(a,b-1,c)};
+const addDays=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
+const at=(dateStr,hm)=>{const d=parseYmd(dateStr);const[h,m]=hm.split(':').map(Number);d.setHours(h,m,0,0);return d};
+const fmtTime=hm=>{const[h,m]=hm.split(':').map(Number);const d=new Date();d.setHours(h,m);return d.toLocaleTimeString(LANG==='ar'?'ar-EG':'en-US',{hour:'numeric',minute:'2-digit'})};
+const fmtDate=(s,o={weekday:'short',month:'short',day:'numeric'})=>parseYmd(s).toLocaleDateString(LANG==='ar'?'ar-EG':'en-US',o);
+const fmtDT=ts=>new Date(ts).toLocaleString(LANG==='ar'?'ar-EG':'en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
+const ic=(n,extra='')=>`<i data-lucide="${n}" ${extra}></i>`;
+const today=()=>ymd(new Date());
+async function sha(s){try{const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(s));return[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('')}catch(e){let h=0;for(const c of s)h=(h*31+c.charCodeAt(0))|0;return 'x'+h}}
+const emailOk=e=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+const pwScore=p=>[p.length>=8,/[A-Z]/.test(p),/[a-z]/.test(p),/\d/.test(p),/[^A-Za-z0-9]/.test(p)].filter(Boolean).length;
+
+// ===================== store =====================
+const KEY='meditrack.v1';
+let S={accounts:{},convos:[],articles:[],invites:[],session:null};
+let dbRef=null,saveTimer=null,saving=false,dirty=false;
+function loadLocal(){try{const r=localStorage.getItem(KEY);if(r)S=Object.assign(S,JSON.parse(r))}catch(e){}
+  try{const ss=sessionStorage.getItem(KEY+'.s');if(ss&&!S.session)S.session=JSON.parse(ss)}catch(e){}}
+function save(){
+  const snap=Object.assign({},S,{session:S.session&&S.session.remember?S.session:null});
+  try{localStorage.setItem(KEY,JSON.stringify(snap))}catch(e){}
+  try{sessionStorage.setItem(KEY+'.s',JSON.stringify(S.session))}catch(e){}
+  if(dbRef){dirty=true;clearTimeout(saveTimer);saveTimer=setTimeout(flush,1200)}
+}
+async function flush(){if(!dbRef||saving||!dirty)return;saving=true;dirty=false;
+  const snap=Object.assign({},S,{session:null});
+  try{await dbRef.set({json:JSON.stringify(snap),savedAt:Date.now()});UI.sync='cloud'}catch(e){UI.sync='local'}
+  saving=false;if(dirty)flush()}
+async function connectDb(){
+  try{if(!window.claude||!claude.use)return;const db=await claude.use('db');const user=await claude.use('user');if(!db||!user)return;
+    const id=await user.id();if(!id)return;const ref=db.doc('data/users/'+id+'/meditrack');
+    const snap=await ref.get();
+    if(snap.exists){const d=snap.data();const remote=JSON.parse(d.json||'{}');const sess=S.session;
+      const localNewer=(S._ts||0)>(remote._ts||0);
+      if(!localNewer){S=Object.assign({accounts:{},convos:[],articles:[],invites:[]},remote,{session:sess});}
+    }
+    dbRef=ref;UI.sync='cloud';dirty=true;flush();render();
+  }catch(e){UI.sync='local'}
+}
+const touch=()=>{S._ts=Date.now();save()};
+
+// ===================== model helpers =====================
+const me=()=>S.session&&S.accounts[S.session.uid];
+const audit=(a,action,detail)=>{a.audit=a.audit||[];a.audit.unshift({at:Date.now(),action,detail});a.audit=a.audit.slice(0,200)};
+const notify=(a,type,title,message)=>{a.notifs=a.notifs||[];a.notifs.unshift({id:uid(),type,title,message,read:false,at:Date.now()});a.notifs=a.notifs.slice(0,150)};
+function newAccount(o){return Object.assign({id:uid(),role:'patient',createdAt:Date.now(),tz:Intl.DateTimeFormat().resolvedOptions().timeZone,lang:LANG,theme:'light',
+  settings:{reminders:true,snooze:10,sound:'chime',refillAlerts:true,grace:120,upcomingHeads:15},onboarding:{},meds:[],doses:{},refills:[],notifs:[],caregivers:[],audit:[],fired:{},refillLevel:{}},o)}
+const FREQS=[['once','Once daily',1],['twice','Twice daily',2],['three','Three times daily',3],['four','Four times daily',4],['hours','Every specified number of hours'],['days','Specific days of the week'],['prn','As needed (PRN)']];
+const FORMS=['Tablet','Capsule','Syrup','Oral solution','Injection','Cream','Ointment','Drops','Inhaler','Other'];
+const FORM_IC={Tablet:'pill',Capsule:'pill',Syrup:'cup-soda','Oral solution':'flask-conical',Injection:'syringe',Cream:'hand',Ointment:'hand',Drops:'droplets',Inhaler:'wind',Other:'package'};
+const freqLabel=m=>{const f=FREQS.find(x=>x[0]===m.frequency);if(m.frequency==='hours')return t('Every {n} hours',{n:m.everyHours});if(m.frequency==='days')return m.weekdays.map(d=>WD()[d]).join(', ');return f?t(f[1]):m.frequency};
+const WD=()=>[...Array(7)].map((_,i)=>new Date(2024,0,7+i).toLocaleDateString(LANG==='ar'?'ar-EG':'en-US',{weekday:'short'}));
+function timesFor(m,dateStr){
+  if(!m.isActive||m.frequency==='prn')return[];
+  if(dateStr<m.startDate)return[];if(m.endDate&&dateStr>m.endDate)return[];
+  if(m.frequency==='days'&&!m.weekdays.includes(parseYmd(dateStr).getDay()))return[];
+  if(m.frequency==='hours'){const out=[];let[h,mm]=m.times[0].split(':').map(Number);let mins=h*60+mm;while(mins<1440){out.push(pad(Math.floor(mins/60))+':'+pad(mins%60));mins+=m.everyHours*60}return out}
+  return[...m.times].sort();
+}
+const amt=m=>{const n=parseFloat(m.doseAmount);return isFinite(n)&&n>0?n:1};
+function dosesFor(a,dateStr){
+  const now=Date.now(),out=[];
+  for(const m of a.meds){
+    for(const hm of timesFor(m,dateStr)){
+      const key=m.id+'|'+dateStr+'|'+hm,rec=a.doses[key],dt=at(dateStr,hm).getTime();
+      let st=rec?rec.status:(now<dt?'upcoming':(now-dt>a.settings.grace*60000?'missed':'due'));
+      out.push({key,m,hm,dt,st,rec});
+    }
+    // PRN logged doses
+    for(const k in a.doses){if(k.startsWith(m.id+'|'+dateStr+'|')&&a.doses[k].prn){const hm=k.split('|')[2];out.push({key:k,m,hm,dt:at(dateStr,hm).getTime(),st:'taken',rec:a.doses[k],prn:true})}}
+  }
+  return out.sort((x,y)=>x.dt-y.dt);
+}
+function dailyUse(m){if(m.frequency==='prn')return 0;let n=m.frequency==='hours'?Math.ceil(24/m.everyHours):m.frequency==='days'?m.times.length*m.weekdays.length/7:m.times.length;return n*amt(m)}
+function supply(m){const u=dailyUse(m);const days=u>0?Math.floor(m.quantity/u):null;let lvl='ok';
+  if(m.frequency==='prn'){if(m.quantity<=0)lvl='bad';else if(m.quantity<=m.threshold)lvl='warn'}
+  else{if(days<=Math.max(1,Math.floor(m.threshold/2)))lvl='bad';else if(days<=m.threshold)lvl='warn'}
+  return{days,use:u,lvl}}
+const LVL={ok:['Sufficient supply','r-ok'],warn:['Refill approaching','r-warn'],bad:['Refill needed','r-bad']};
+function checkRefill(a,m){const s=supply(m);const prev=a.refillLevel[m.id]||'ok';a.refillLevel[m.id]=s.lvl;
+  if(s.lvl!=='ok'&&s.lvl!==prev&&a.settings.refillAlerts){notify(a,'refill',t(LVL[s.lvl][0])+': '+m.name,t('You may need to refill one of your medications soon.'));if(UI.view.v!=='refills'&&!UI.silent)toast({kind:'refill',text:t('You may need to refill one of your medications soon.'),sub:m.name+' '+m.strength})}}
+function recordDose(a,d,status,reason){
+  const prev=a.doses[d.key];
+  if(prev&&prev.status==='taken'&&prev.qty){d.m.quantity=+(d.m.quantity+prev.qty).toFixed(2)}
+  if(status===null){delete a.doses[d.key];touch();return}
+  const rec={status,at:Date.now()};if(reason)rec.reason=reason;
+  if(status==='taken'){rec.qty=amt(d.m);d.m.quantity=Math.max(0,+(d.m.quantity-rec.qty).toFixed(2))}
+  a.doses[d.key]=rec;checkRefill(a,d.m);touch();
+}
+
+// ===================== demo =====================
+function seedDemo(a){
+  const t0=today(),start=ymd(addDays(new Date(),-34));
+  a.meds=[
+    {id:uid(),name:'Vitamin D3',generic:'Cholecalciferol',brand:'',strength:'1000 IU',form:'Capsule',doseAmount:'1 capsule',route:'Oral',frequency:'once',times:['08:00'],everyHours:8,weekdays:[],startDate:start,endDate:'',quantity:40,threshold:7,instructions:'Take with breakfast',notes:'Sample entry',prescriber:'',isActive:true,createdAt:Date.now(),updatedAt:Date.now()},
+    {id:uid(),name:'Metformin',generic:'Metformin hydrochloride',brand:'',strength:'500 mg',form:'Tablet',doseAmount:'1 tablet',route:'Oral',frequency:'twice',times:['08:00','20:00'],everyHours:8,weekdays:[],startDate:start,endDate:'',quantity:12,threshold:7,instructions:'Take with meals, as written on the sample label',notes:'Sample entry',prescriber:'Sample prescriber',isActive:true,createdAt:Date.now(),updatedAt:Date.now()},
+    {id:uid(),name:'Omeprazole',generic:'Omeprazole',brand:'',strength:'20 mg',form:'Capsule',doseAmount:'1 capsule',route:'Oral',frequency:'once',times:['07:30'],everyHours:8,weekdays:[],startDate:start,endDate:'',quantity:26,threshold:7,instructions:'Take before breakfast',notes:'Sample entry',prescriber:'',isActive:true,createdAt:Date.now(),updatedAt:Date.now()},
+  ];
+  a.doses={};let r=7;const rnd=()=>{r=(r*9301+49297)%233280;return r/233280};
+  for(let i=30;i>=1;i--){const ds=ymd(addDays(new Date(),-i));for(const m of a.meds)for(const hm of timesFor(m,ds)){const x=rnd();a.doses[m.id+'|'+ds+'|'+hm]=x<.86?{status:'taken',at:at(ds,hm).getTime()+600000}:x<.93?{status:'skipped',at:at(ds,hm).getTime(),reason:'Sample reason'}:undefined;if(!a.doses[m.id+'|'+ds+'|'+hm])delete a.doses[m.id+'|'+ds+'|'+hm]}}
+  const now=new Date();for(const m of a.meds)for(const hm of timesFor(m,t0))if(at(t0,hm)<now)a.doses[m.id+'|'+t0+'|'+hm]={status:'taken',at:Date.now()};
+  a.refills=[{id:uid(),medId:a.meds[1].id,date:ymd(addDays(new Date(),-20)),added:60,notes:'Sample refill'}];
+  a.notifs=[];a.refillLevel={};a.fired={};UI.silent=true;for(const m of a.meds)checkRefill(a,m);UI.silent=false;
+  notify(a,'announce','Welcome to the MediTrack demo','Everything in this account is fictional sample data for presentation.');
+  audit(a,'Demo data loaded','3 sample medications');
+}
+async function demoLogin(role){
+  const email=role==='pharmacist'?'pharmacist@meditrack.demo':'demo@meditrack.demo';
+  let a=Object.values(S.accounts).find(x=>x.email===email);
+  if(!a){const salt=uid();a=newAccount({demo:true,role,name:role==='pharmacist'?'Demo Pharmacist':'Sara Demo',email,phone:'',salt,hash:await sha(salt+'Demo1234!'),license:role==='pharmacist'?'Sample — not a verified licence':''});
+    a.onboarding={done:true};S.accounts[a.id]=a;if(role==='patient')seedDemo(a);else audit(a,'Demo pharmacist created','')}
+  S.session={uid:a.id,remember:true};touch();go(role==='pharmacist'?{v:'pharm'}:{v:'home'});
+}
+
+// ===================== UI state =====================
+const UI={view:{v:'welcome'},stack:[],modal:null,toast:null,form:{},errs:{},sched:{mode:'daily',date:today()},sync:'local',obStep:0,q:''};
+function go(v,push=true){if(push&&UI.view.v!==v.v)UI.stack.push(UI.view);if(['home','meds','schedule','refills','profile','pharm'].includes(v.v))UI.stack=[];UI.view=v;UI.errs={};render();const sc=document.querySelector('.scrollv');if(sc)sc.scrollTop=0}
+function back(){UI.view=UI.stack.pop()||{v:me()?'home':'welcome'};UI.errs={};render()}
+function toast(o){UI.toast=o;render();clearTimeout(toast.t);toast.t=setTimeout(()=>{UI.toast=null;render()},o.keep?20000:4500)}
+
+// ===================== components =====================
+const LOGO=(s=40,dark=false)=>`<svg width="${s}" height="${s}" viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="14" fill="${dark?'#fff':'#173B57'}"/><path d="M19 9h10v10h10v10H29v10H19V29H9V19h10z" fill="${dark?'#E7F6F4':'#2878B5'}"/><g transform="rotate(-45 24 24)"><rect x="14" y="19" width="20" height="10" rx="5" fill="#fff" stroke="${dark?'#173B57':'#fff'}" stroke-width="${dark?1.5:0}"/><path d="M24 19h5a5 5 0 0 1 0 10h-5z" fill="#24A6A0"/></g><circle cx="37" cy="37" r="8" fill="#299D73" stroke="${dark?'#fff':'#173B57'}" stroke-width="2.5"/><path d="m33.5 37 2.4 2.4 4.6-4.8" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const logoFull=(dark)=>`<div class="logo">${LOGO(40,dark)}<b style="${dark?'color:#fff':''}">Medi<span>Track</span></b></div>`;
+const top=(title,right='')=>`<div class="topbar"><button class="icon-btn" data-a="back" aria-label="${t('Back')}">${ic('chevron-left','class="flip"')}</button><h2>${esc(title)}</h2>${right||'<span class="sp"></span>'}</div>`;
+const pill=st=>{const m={taken:['check-circle-2','Taken'],upcoming:['clock','Upcoming'],due:['bell-ring','Due now'],missed:['alert-circle','Missed'],skipped:['minus-circle','Skipped']}[st];return`<span class="pill s-${st}">${ic(m[0])}${t(m[1])}</span>`};
+const disc=()=>`<p class="disc">${ic('shield-check')}<span>${t('MediTrack supports medication organization and general education. It does not replace professional medical advice, diagnosis, or treatment. Always confirm medication instructions and treatment changes with your healthcare professional.')}</span></p>`;
+const fld=(name,label,o={})=>{const v=UI.form[name]??o.value??'';const e=UI.errs[name];
+  let inner;
+  if(o.type==='select')inner=`<select class="inp${e?' bad':''}" name="${name}" id="f-${name}">${o.options.map(op=>{const[val,lab]=Array.isArray(op)?op:[op,op];return`<option value="${esc(val)}"${String(v)===String(val)?' selected':''}>${esc(t(lab))}</option>`}).join('')}</select>`;
+  else if(o.type==='textarea')inner=`<textarea class="inp${e?' bad':''}" name="${name}" id="f-${name}" placeholder="${esc(o.ph||'')}">${esc(v)}</textarea>`;
+  else if(o.type==='password')inner=`<div class="pw"><input class="inp${e?' bad':''}" type="${UI.showPw?'text':'password'}" name="${name}" id="f-${name}" value="${esc(v)}" autocomplete="${o.ac||'current-password'}"><button type="button" data-a="pw" aria-label="Show password">${ic(UI.showPw?'eye-off':'eye')}</button></div>`;
+  else inner=`<input class="inp${e?' bad':''}" type="${o.type||'text'}" name="${name}" id="f-${name}" value="${esc(v)}" ${o.attrs||''} placeholder="${esc(o.ph||'')}">`;
+  return`<label class="f" for="f-${name}"><span>${esc(t(label))}${o.opt?` <span class="opt">(${t('optional')})</span>`:''}</span>${inner}${e?`<span class="err">${esc(e)}</span>`:''}</label>`};
+
+// ===================== screens =====================
+const V={};
+V.welcome=()=>`<div class="welcome fade-in">
+  <div class="row between">${logoFull(true)}<button class="btn sm ghost" data-a="lang">${LANG==='ar'?'English':'العربية'}</button></div>
+  <div class="hero"><svg viewBox="0 0 280 220" width="100%" style="max-width:300px" aria-hidden="true">
+    <rect x="30" y="40" width="220" height="150" rx="22" fill="#1E4A6B"/><rect x="30" y="40" width="220" height="38" rx="22" fill="#2878B5"/><rect x="30" y="62" width="220" height="16" fill="#2878B5"/>
+    ${[0,1,2,3].map(i=>`<rect x="${48+i*50}" y="96" width="38" height="38" rx="10" fill="${i<2?'#24A6A0':'#264F70'}"/><rect x="${48+i*50}" y="140" width="38" height="38" rx="10" fill="#264F70"/>`).join('')}
+    <g transform="rotate(-30 74 115)"><rect x="60" y="108" width="28" height="14" rx="7" fill="#fff"/><path d="M74 108h7a7 7 0 0 1 0 14h-7z" fill="#E7F6F4"/></g>
+    <circle cx="117" cy="115" r="8" fill="#fff"/><circle cx="222" cy="52" r="28" fill="#299D73"/><path d="m209 52 9 9 17-18" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+    <text x="118" y="66" font-size="13" font-family="Inter" font-weight="600" fill="#fff" text-anchor="middle">${LANG==='ar'?'':'MON   TUE   WED   THU'}</text></svg></div>
+  <h1>${t('Your medication routine, made simpler.')}</h1>
+  <p style="color:#B9CFDF;margin:12px 0 24px">${t('MediTrack keeps your medicines, dose reminders and refills in one place, with pharmacist-informed support when you have a question.')}</p>
+  <div class="stack"><button class="btn block teal" data-a="nav" data-v="register">${t('Get Started')}</button><button class="btn block ghost" data-a="nav" data-v="login">${t('Log In')}</button>
+  <div class="row between" style="justify-content:center;gap:20px"><button class="link" data-a="demo">${t('Try the demo account')}</button><button class="link" data-a="demo-ph">${t('Pharmacist demo')}</button></div></div></div>`;
+
+V.register=()=>{const p=UI.form.password||'';const sc=pwScore(p);const cols=['var(--err)','var(--err)','var(--warn)','var(--warn)','var(--ok)','var(--ok)'];
+  return`${top(t('Create account'))}<div class="scrollv"><form class="stack gap16" data-f="register" novalidate>
+  <p class="muted">${t('Create your MediTrack account. Your information is used only to run your medication reminders.')}</p>
+  ${fld('name','Full name',{attrs:'autocomplete="name"'})}${fld('email','Email address',{type:'email',attrs:'autocomplete="email"'})}
+  ${fld('password','Password',{type:'password',ac:'new-password'})}
+  <div><div class="bar"><i style="width:${sc*20}%;background:${cols[sc]}"></i></div><p class="sub mt8">${t('Use 8+ characters with upper and lower case letters, a number and a symbol.')}</p></div>
+  ${fld('confirm','Confirm password',{type:'password',ac:'new-password'})}${fld('phone','Phone number',{type:'tel',opt:1,attrs:'autocomplete="tel"'})}
+  <label class="check"><input type="checkbox" name="terms" ${UI.form.terms?'checked':''}><span>${t('I agree to the Terms and Privacy Policy')} — <button type="button" class="link" data-a="nav" data-v="legal" data-k="terms">${t('Terms and conditions')}</button></span></label>
+  ${UI.errs.terms?`<span class="err">${esc(UI.errs.terms)}</span>`:''}
+  <button class="btn block">${t('Create account')}</button>
+  <p class="sub" style="text-align:center">${t('Already have an account?')} <button type="button" class="link" data-a="nav" data-v="login">${t('Log In')}</button></p></form></div>`};
+
+V.login=()=>`${top(t('Log In'))}<div class="scrollv"><form class="stack gap16" data-f="login" novalidate>
+  <div class="row" style="justify-content:center;padding:8px 0">${LOGO(64)}</div><h1 style="text-align:center">${t('Welcome back')}</h1>
+  ${UI.errs._?`<div class="card" style="background:var(--errbg);border:0;color:var(--err)">${esc(UI.errs._)}</div>`:''}
+  ${fld('email','Email address',{type:'email',attrs:'autocomplete="email"'})}${fld('password','Password',{type:'password'})}
+  <div class="row between"><label class="check"><input type="checkbox" name="remember" checked><span>${t('Remember me')}</span></label><button type="button" class="link" data-a="nav" data-v="forgot">${t('Forgot password?')}</button></div>
+  <button class="btn block">${t('Log In')}</button>
+  <p class="sub" style="text-align:center">${t('New to MediTrack?')} <button type="button" class="link" data-a="nav" data-v="register">${t('Create account')}</button></p>
+  <div class="card info"><p class="sub">${t('Demo logins')}: demo@meditrack.demo / Demo1234! · pharmacist@meditrack.demo / Demo1234!</p></div></form></div>`;
+
+V.forgot=()=>`${top(t('Forgot password?'))}<div class="scrollv stack gap16"><div class="empty"><div class="ei">${ic('mail-question')}</div><h2>${t('Password reset needs the email backend')}</h2>
+  <p class="mt8">${t('This version keeps accounts on your device and cannot send email. When MediTrack is connected to Supabase Auth, a reset link will be emailed to you here.')}</p></div>
+  <button class="btn block ghost" data-a="back">${t('Back')}</button></div>`;
+
+const OBQ=[
+  {k:'age',q:'What is your age group?',o:['18–29','30–44','45–59','60–74','75+','Prefer not to say']},
+  {k:'takes',q:'Do you currently take medications?',o:['Yes','No','Not sure']},
+  {k:'count',q:'Approximately how many medications do you take?',o:['1','2–3','4–5','6 or more']},
+  {k:'notif',q:'Would you like to enable medication notifications?',o:['Yes, remind me','Not now']},
+  {k:'care',q:'Would you like to connect a caregiver?',o:['Yes, later in settings','No thanks']},
+];
+V.onboarding=()=>{const a=me(),i=UI.obStep;
+  if(i>=OBQ.length)return`<div class="scrollv stack gap24 fade-in" style="display:flex;justify-content:center"><div class="empty"><div class="ei" style="background:var(--lteal);color:var(--teal)">${ic('clipboard-check')}</div><h1>${t('One important note')}</h1></div>
+   <div class="card info stack"><p>${t('Medication information in MediTrack is entered by you. Always check it against your current prescription label or your pharmacist’s instructions.')}</p></div>${disc()}
+   <button class="btn block" data-a="ob-done">${t('Finish')}</button></div>`;
+  const q=OBQ[i],v=a.onboarding[q.k];
+  return`<div class="topbar"><button class="icon-btn" data-a="ob-prev" aria-label="${t('Back')}" ${i===0?'style="visibility:hidden"':''}>${ic('chevron-left','class="flip"')}</button><div style="flex:1;display:flex;justify-content:center"><div class="step-dots">${OBQ.map((_,j)=>`<i class="${j===i?'on':''}"></i>`).join('')}</div></div><button class="link" data-a="ob-skip" style="padding:0 8px">${t('Skip question')}</button></div>
+  <div class="scrollv stack gap24 fade-in"><p class="sub">${t('Question {n} of {m}',{n:i+1,m:OBQ.length})}</p><h1>${t(q.q)}</h1>
+  <div class="stack gap8">${q.o.map(o=>`<button class="chip${v===o?' on':''}" style="min-height:52px;border-radius:14px;text-align:start;padding:0 16px" data-a="ob-pick" data-k="${q.k}" data-o="${esc(o)}">${esc(t(o))}</button>`).join('')}</div>
+  <button class="btn block" data-a="ob-next" ${v?'':'disabled'}>${t('Next')}</button></div>`};
+
+const greet=()=>{const h=new Date().getHours();return t(h<12?'Good morning':h<18?'Good afternoon':'Good evening')};
+const MOTIV=['Consistency makes medication management easier.','Small routines add up — one dose at a time.','Every day is a fresh start for your routine.'];
+function doseCard(d,compact){const m=d.m;const act=d.st==='upcoming'||d.st==='due'||d.st==='missed';
+  return`<div class="card"><div class="dose"><button class="medic${d.st==='taken'?' t':''}" data-a="med" data-id="${m.id}" style="border:0;cursor:pointer" aria-label="${esc(m.name)}">${ic(FORM_IC[m.form]||'pill')}</button>
+   <div style="flex:1"><div class="row between" style="gap:8px;align-items:flex-start"><div><h3>${esc(m.name)} <span class="sub" style="font-weight:500">${esc(m.strength)}</span></h3><p class="sub">${esc(m.doseAmount)}${m.instructions?' · '+esc(m.instructions):''}</p></div><span class="tm">${fmtTime(d.hm)}</span></div>
+   <div class="row between mt8">${pill(d.st)}${d.rec&&d.rec.reason?`<span class="sub" style="flex:1">“${esc(d.rec.reason)}”</span>`:''}${d.st==='taken'||d.st==='skipped'?`<button class="link" data-a="undo" data-k="${esc(d.key)}">${t('Undo')}</button>`:''}</div></div></div>
+   ${act?`<div class="row mt16" style="gap:8px"><button class="btn sm teal" style="flex:1" data-a="take" data-k="${esc(d.key)}">${ic('check')}${t('Mark as Taken')}</button><button class="btn sm soft" data-a="skip" data-k="${esc(d.key)}">${t('Skip')}</button>${d.st!=='missed'?`<button class="btn sm soft" data-a="snooze" data-k="${esc(d.key)}" aria-label="${t('Snooze')}">${ic('alarm-clock')}</button>`:''}</div>${d.st==='missed'?`<p class="sub mt8">${t('Not recorded yet. If you took it, you can still mark it. Do not take an extra dose to make up for a missed one — ask your pharmacist if unsure.')}</p>`:''}`:''}</div>`}
+
+V.home=()=>{const a=me(),td=today(),ds=dosesFor(a,td).filter(d=>!d.prn),done=ds.filter(d=>d.st==='taken'||d.st==='skipped').length,tot=ds.length,taken=ds.filter(d=>d.st==='taken').length;
+  const pct=tot?Math.round(done/tot*100):0,C=2*Math.PI*50,unread=a.notifs.some(n=>!n.read);
+  const open=ds.filter(d=>d.st!=='taken'&&d.st!=='skipped'),act=a.meds.filter(m=>m.isActive),need=act.filter(m=>supply(m).lvl!=='ok');
+  const first=(a.name||'').split(' ')[0];
+  return`<div class="scrollv stack gap24 fade-in">
+  <div class="row between"><div class="row"><button class="avatar" style="border:0;cursor:pointer" data-a="tab" data-v="profile" aria-label="${t('Profile')}">${esc((a.name||'?').slice(0,1).toUpperCase())}</button><div><h1 style="font-size:22px">${greet()}, ${esc(first)}</h1><p class="sub">${t("Let's keep your medication routine on track.")}</p></div></div>
+  <button class="icon-btn" data-a="nav" data-v="notifs" aria-label="${t('Notifications')}">${ic('bell')}${unread?'<span class="dot"></span>':''}</button></div>
+  <div class="card"><div class="row gap16"><div style="flex:1"><p class="sub" style="font-weight:600">${t("Today's medication progress")}</p><p class="big mt8">${pct}%</p><p style="font-weight:600;color:var(--teal)">${t('{n} of {m} doses completed',{n:done,m:tot})}</p>
+   <div class="row mt8 sub" style="gap:14px"><span>${ic('check-circle-2','style="width:14px;height:14px;color:var(--ok);vertical-align:-2px"')} ${taken} ${t('Taken')}</span><span>${tot-done} ${t('Remaining')}</span></div></div>
+   <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="50" fill="none" stroke="var(--mblue)" stroke-width="12"/><circle cx="60" cy="60" r="50" fill="none" stroke="var(--blue)" stroke-width="12" stroke-linecap="round" stroke-dasharray="${C}" stroke-dashoffset="${C*(1-pct/100)}"/></svg><div class="v"><div><b>${done}/${tot}</b><div class="sub">${t('doses')}</div></div></div></div></div></div>
+  <section class="stack"><div class="row between"><h2>${t('Upcoming medications')}</h2><button class="link" data-a="tab" data-v="schedule">${t('View Schedule')} ${ic('chevron-right','class="flip" style="width:16px;height:16px;vertical-align:-3px"')}</button></div>
+   ${!act.length?`<div class="card empty"><div class="ei">${ic('pill')}</div><h3>${t('No medications yet')}</h3><p class="mt8">${t('Add your first medication from your prescription label.')}</p><button class="btn mt16" data-a="nav" data-v="medform">${ic('plus')}${t('Add Medication')}</button></div>`
+     :open.length?open.slice(0,4).map(d=>doseCard(d)).join(''):`<div class="card info row">${ic('party-popper','style="color:var(--teal)"')}<p>${t('All doses for today are recorded.')}</p></div>`}</section>
+  <section class="stack"><h2>${t('Quick actions')}</h2><div class="qa">
+   ${[['plus','Add Medication','nav','medform','var(--mblue)','var(--blue)'],['calendar-days','View Schedule','tab','schedule','var(--lteal)','var(--teal)'],['package','Refill Tracker','tab','refills','var(--warnbg)','#B8741A'],['message-circle-question','Ask a Pharmacist','nav','chat','var(--mblue)','var(--navy)']].map(([i,l,a2,v,bg,c])=>`<button data-a="${a2}" data-v="${v}"><span class="qi" style="background:${bg};color:${c}">${ic(i)}</span>${t(l)}</button>`).join('')}</div></section>
+  <section class="stack"><h2>${t('Organization summary')}</h2><div class="card row" style="padding:8px;gap:0">
+   <div class="stat"><b>${act.length}</b><span class="sub">${t('Active medications')}</span></div><div class="stat" style="border-inline:1px solid var(--line)"><b>${tot-done}</b><span class="sub">${t('Doses left today')}</span></div><div class="stat"><b style="color:${need.length?'var(--warn)':'var(--navy)'}">${need.length}</b><span class="sub">${t('Refill soon')}</span></div></div>
+   ${need.length?`<button class="card tap row" style="background:var(--warnbg);border:0;text-align:start;font:inherit;color:inherit" data-a="tab" data-v="refills"><span class="medic" style="background:var(--card);color:#B8741A">${ic('package-open')}</span><div style="flex:1"><h3>${t('Refill reminder')}</h3><p class="sub">${need.map(m=>esc(m.name+' '+m.strength)).join(', ')}</p></div>${ic('chevron-right','class="flip"')}</button>`:''}</section>
+  <div class="card info row">${ic('sparkles','style="color:var(--teal)"')}<p style="font-weight:500">${t(MOTIV[new Date().getDate()%3])}</p></div></div>`};
+
+V.meds=()=>{const a=me(),show=UI.medFilter||'active',list=a.meds.filter(m=>show==='active'?m.isActive:!m.isActive);
+  return`<div class="scrollv stack gap16 fade-in"><div class="row between"><h1>${t('My Medicines')}</h1><button class="btn sm" data-a="nav" data-v="medform">${ic('plus')}${t('Add')}</button></div>
+  <div class="seg" style="grid-template-columns:1fr 1fr"><button class="${show==='active'?'on':''}" data-a="medfilter" data-v="active">${t('Active')} (${a.meds.filter(m=>m.isActive).length})</button><button class="${show!=='active'?'on':''}" data-a="medfilter" data-v="arch">${t('Archived')} (${a.meds.filter(m=>!m.isActive).length})</button></div>
+  ${list.length?list.map(m=>{const s=supply(m);return`<button class="card tap" style="text-align:start;font:inherit;color:inherit;width:100%" data-a="med" data-id="${m.id}"><div class="dose"><span class="medic">${ic(FORM_IC[m.form]||'pill')}</span><div style="flex:1"><h3>${esc(m.name)} <span class="sub" style="font-weight:500">${esc(m.strength)}</span></h3><p class="sub">${esc([m.brand,m.generic].filter(Boolean).join(' · ')||t(m.form))}</p></div>${ic('chevron-right','class="flip" style="color:var(--gray)"')}</div>
+   <div class="row mt16" style="gap:8px;flex-wrap:wrap"><span class="pill s-upcoming">${ic('repeat')}${esc(freqLabel(m))}</span>${m.frequency!=='prn'&&m.frequency!=='hours'?`<span class="pill s-skipped">${ic('clock')}${m.times.map(fmtTime).join(', ')}</span>`:''}<span class="pill ${LVL[s.lvl][1]}">${ic('package')}${m.quantity} ${t('left')}</span></div></button>`}).join('')
+  :`<div class="empty"><div class="ei">${ic('pill')}</div><h3>${show==='active'?t('No medications yet'):t('No archived medications')}</h3>${show==='active'?`<p class="mt8">${t('Add your first medication from your prescription label.')}</p><button class="btn mt16" data-a="nav" data-v="medform">${ic('plus')}${t('Add Medication')}</button>`:''}</div>`}
+  <button class="card tap row" style="text-align:start;font:inherit;color:inherit" data-a="nav" data-v="edu"><span class="medic t">${ic('book-open')}</span><div style="flex:1"><h3>${t('Medicine information')}</h3><p class="sub">${t('Pharmacist-reviewed education')}</p></div>${ic('chevron-right','class="flip"')}</button></div>`};
+
+V.medform=()=>{const a=me(),id=UI.view.id,m=id?a.meds.find(x=>x.id===id):null,F=UI.form;
+  if(!UI.formInit){UI.formInit=true;Object.assign(F,m?{...m,times:[...m.times],weekdays:[...m.weekdays]}:{name:'',generic:'',brand:'',strength:'',form:'Tablet',doseAmount:'',route:'Oral',frequency:'once',times:['08:00'],everyHours:8,weekdays:[],startDate:today(),endDate:'',quantity:'',threshold:7,instructions:'',notes:'',prescriber:''})}
+  const fx=FREQS.find(f=>f[0]===F.frequency),nT=fx&&fx[2]?fx[2]:F.frequency==='days'?F.times.length:1;
+  return`${top(m?t('Edit Medication'):t('Add Medication'))}<div class="scrollv"><form class="stack gap16" data-f="med" novalidate>
+  <div class="card info"><p class="sub" style="color:var(--ink)">${t('Enter details exactly as written on your prescription label or as instructed by your healthcare professional. MediTrack does not suggest doses.')}</p></div>
+  ${fld('name','Medication name',{ph:'e.g. Metformin'})}<div class="grid2">${fld('generic','Generic name',{opt:1})}${fld('brand','Brand name',{opt:1})}</div>
+  <div class="grid2">${fld('strength','Strength',{ph:'500 mg'})}${fld('form','Dosage form',{type:'select',options:FORMS})}</div>
+  <div class="grid2">${fld('doseAmount','Dose amount',{ph:'1 tablet'})}${fld('route','Route of administration',{type:'select',options:['Oral','Sublingual','Topical','Inhaled','Eye','Ear','Nasal','Subcutaneous','Intramuscular','Rectal','Other']})}</div>
+  ${fld('frequency','Frequency',{type:'select',options:FREQS.map(f=>[f[0],f[1]])})}
+  ${F.frequency==='hours'?`<div class="grid2">${fld('everyHours','Every (hours)',{type:'number',attrs:'min="1" max="24" inputmode="numeric"'})}<label class="f">${t('First dose time')}<input class="inp" type="time" name="time0" value="${esc(F.times[0]||'08:00')}"></label></div>`:''}
+  ${F.frequency==='days'?`<div class="stack gap8"><span class="f" style="font-size:13px;font-weight:600">${t('Days of the week')}</span><div class="chips">${WD().map((d,i)=>`<button type="button" class="chip${F.weekdays.includes(i)?' on':''}" data-a="wd" data-i="${i}">${d}</button>`).join('')}</div>${UI.errs.weekdays?`<span class="err">${esc(UI.errs.weekdays)}</span>`:''}</div>`:''}
+  ${F.frequency!=='prn'&&F.frequency!=='hours'?`<div class="stack gap8"><span style="font-size:13px;font-weight:600">${t('Scheduled times')}</span>${F.times.map((tm,i)=>`<div class="row" style="gap:8px"><input class="inp" type="time" name="time${i}" value="${esc(tm)}" aria-label="Time ${i+1}">${F.frequency==='days'&&F.times.length>1?`<button type="button" class="icon-btn" data-a="rmtime" data-i="${i}" aria-label="Remove">${ic('x')}</button>`:''}</div>`).join('')}
+   ${F.frequency==='days'?`<button type="button" class="link" data-a="addtime" style="align-self:flex-start">+ ${t('Add time')}</button>`:''}${UI.errs.times?`<span class="err">${esc(UI.errs.times)}</span>`:''}</div>`:''}
+  ${F.frequency==='prn'?`<div class="card info"><p class="sub" style="color:var(--ink)">${t('As-needed medicines have no reminders. Use “Log a dose” whenever you take one, following your prescriber’s directions.')}</p></div>`:''}
+  <div class="grid2">${fld('startDate','Start date',{type:'date'})}${fld('endDate','End date',{type:'date',opt:1})}</div>
+  <div class="grid2">${fld('quantity','Quantity available',{type:'number',attrs:'min="0" step="any" inputmode="decimal"'})}${fld('threshold',F.frequency==='prn'?'Remind when quantity ≤':'Remind when supply ≤ (days)',{type:'number',attrs:'min="0" inputmode="numeric"'})}</div>
+  ${fld('instructions','Instructions',{type:'textarea',ph:'As written on the label, e.g. Take with breakfast'})}${fld('prescriber','Prescriber',{opt:1})}${fld('notes','Additional notes',{type:'textarea',opt:1})}
+  <div class="row" style="gap:12px"><button type="button" class="btn ghost" style="flex:1" data-a="back">${t('Cancel')}</button><button class="btn" style="flex:2">${t('Save Medication')}</button></div></form></div>`};
+
+V.med=()=>{const a=me(),m=a.meds.find(x=>x.id===UI.view.id);if(!m)return V.meds();const s=supply(m);
+  const hist=Object.entries(a.doses).filter(([k])=>k.startsWith(m.id+'|')).map(([k,r])=>({d:k.split('|')[1],hm:k.split('|')[2],r})).sort((x,y)=>(y.d+y.hm).localeCompare(x.d+x.hm)).slice(0,20);
+  const kv=[['Dosage form',t(m.form)],['Dose amount',m.doseAmount],['Route of administration',t(m.route)],['Frequency',freqLabel(m)],['Scheduled times',m.frequency==='prn'?t('As needed'):timesFor(Object.assign({},m,{isActive:true,startDate:'0000',endDate:'',weekdays:[0,1,2,3,4,5,6]}),today()).map(fmtTime).join(', ')],['Start date',fmtDate(m.startDate)],['End date',m.endDate?fmtDate(m.endDate):'—'],['Generic name',m.generic||'—'],['Brand name',m.brand||'—'],['Prescriber',m.prescriber||'—']];
+  return`${top(t('Medication details'),`<button class="icon-btn" data-a="editmed" data-id="${m.id}" aria-label="${t('Edit Medication')}">${ic('pencil')}</button>`)}<div class="scrollv stack gap16 fade-in">
+  <div class="row"><span class="medic" style="width:60px;height:60px">${ic(FORM_IC[m.form]||'pill')}</span><div><h1 style="font-size:24px">${esc(m.name)}</h1><p class="muted" style="font-weight:600">${esc(m.strength)}</p></div></div>
+  ${!m.isActive?`<div class="card" style="background:var(--line);border:0">${t('This medication is archived. It has no reminders.')}</div>`:''}
+  ${m.instructions?`<div class="card info"><p class="sub">${t('Instructions')}</p><p style="font-weight:500">${esc(m.instructions)}</p></div>`:''}
+  ${m.frequency==='prn'&&m.isActive?`<button class="btn block teal" data-a="prn" data-id="${m.id}">${ic('plus')}${t('Log a dose')}</button>`:''}
+  <div class="card"><dl class="kv">${kv.map(([k,v])=>`<dt>${t(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl></div>
+  <div class="card stack gap8"><div class="row between"><h3>${t('Remaining supply')}</h3><span class="pill ${LVL[s.lvl][1]}">${t(LVL[s.lvl][0])}</span></div><p class="big">${m.quantity} <span class="sub" style="font-size:14px">${t('units')}</span></p>
+   ${s.days!=null?`<p class="sub">${t('About {n} days at {u} per day',{n:s.days,u:+s.use.toFixed(2)})}</p>`:`<p class="sub">${t('As-needed: update quantity manually.')}</p>`}<button class="btn sm soft" style="align-self:flex-start" data-a="refill" data-id="${m.id}">${ic('package-plus')}${t('Mark as Refilled')}</button></div>
+  ${m.notes?`<div class="card"><p class="sub">${t('Notes')}</p><p>${esc(m.notes)}</p></div>`:''}
+  <button class="card tap row" style="text-align:start;font:inherit;color:inherit" data-a="nav" data-v="edu" data-q="${esc(m.generic||m.name)}"><span class="medic t">${ic('book-open')}</span><div style="flex:1"><h3>${t('Medicine information')}</h3><p class="sub">${t('Reviewed education about this medicine')}</p></div>${ic('chevron-right','class="flip"')}</button>
+  <section class="stack gap8"><h2>${t('Dose history')}</h2><div class="card list" style="padding:4px 16px">${hist.length?hist.map(h=>`<div class="li" style="cursor:default"><div class="grow"><p style="font-weight:500">${fmtDate(h.d)} · ${fmtTime(h.hm)}</p>${h.r.reason?`<p class="sub">${esc(h.r.reason)}</p>`:''}</div>${pill(h.r.status)}</div>`).join(''):`<p class="sub" style="padding:12px 0">${t('No doses recorded yet.')}</p>`}</div></section>
+  <div class="row" style="gap:12px"><button class="btn ghost" style="flex:1" data-a="archive" data-id="${m.id}">${ic(m.isActive?'archive':'archive-restore')}${t(m.isActive?'Archive':'Restore')}</button><button class="btn ghost" style="flex:1;color:var(--err)" data-a="delmed" data-id="${m.id}">${ic('trash-2')}${t('Delete')}</button></div></div>`};
+
+V.schedule=()=>{const a=me(),Sx=UI.sched;
+  const colr={taken:'var(--ok)',upcoming:'var(--blue)',due:'var(--blue)',missed:'var(--err)',skipped:'var(--gray)'};
+  let body='';
+  if(Sx.mode==='weekly'){const base=parseYmd(Sx.date),st=addDays(base,-base.getDay());
+    body=`<div class="row between"><button class="icon-btn" data-a="shift" data-n="-7" aria-label="Previous week">${ic('chevron-left','class="flip"')}</button><b>${fmtDate(ymd(st),{month:'short',day:'numeric'})} – ${fmtDate(ymd(addDays(st,6)),{month:'short',day:'numeric'})}</b><button class="icon-btn" data-a="shift" data-n="7" aria-label="Next week">${ic('chevron-right','class="flip"')}</button></div>
+    <div class="wk">${[...Array(7)].map((_,i)=>{const d=ymd(addDays(st,i)),ds=dosesFor(a,d);return`<button class="${d===Sx.date?'sel':''}" data-a="pick" data-d="${d}"><span class="d">${WD()[i]}</span><span class="n" style="${d===today()?'color:var(--blue)':''}">${parseYmd(d).getDate()}</span><span class="dots">${ds.slice(0,8).map(x=>`<i style="background:${colr[x.st]}"></i>`).join('')}</span></button>`}).join('')}</div>`}
+  if(Sx.mode==='monthly'){const base=parseYmd(Sx.date),f=new Date(base.getFullYear(),base.getMonth(),1),n=new Date(base.getFullYear(),base.getMonth()+1,0).getDate();let cells='';for(let i=0;i<f.getDay();i++)cells+='<span></span>';
+    for(let dd=1;dd<=n;dd++){const d=ymd(new Date(base.getFullYear(),base.getMonth(),dd)),ds=dosesFor(a,d).filter(x=>x.st!=='upcoming'&&x.st!=='due'&&!x.prn);let cls='';if(ds.length&&d<=today()){const r=ds.filter(x=>x.st==='taken').length/ds.length;cls=r>=.9?'a3':r>=.6?'a2':'a1'}cells+=`<button class="${cls} ${d===Sx.date?'sel':''}" data-a="pick" data-d="${d}" aria-label="${d}">${dd}</button>`}
+    body=`<div class="row between"><button class="icon-btn" data-a="shiftm" data-n="-1" aria-label="Previous month">${ic('chevron-left','class="flip"')}</button><b>${f.toLocaleDateString(LANG==='ar'?'ar-EG':'en-US',{month:'long',year:'numeric'})}</b><button class="icon-btn" data-a="shiftm" data-n="1" aria-label="Next month">${ic('chevron-right','class="flip"')}</button></div>
+    <div class="card"><div class="mo">${WD().map(w=>`<span class="h">${w}</span>`).join('')}${cells}</div></div><div class="legend"><span><i style="background:var(--ok)"></i>${t('90%+ taken')}</span><span><i style="background:var(--warn)"></i>60–89%</span><span><i style="background:var(--err)"></i>${t('under 60%')}</span></div>`}
+  const ds=dosesFor(a,Sx.date);
+  const day=`<div class="row between"><h2>${Sx.date===today()?t('Today'):fmtDate(Sx.date,{weekday:'long',month:'short',day:'numeric'})}</h2>${Sx.mode==='daily'?`<div class="row" style="gap:6px"><button class="icon-btn" data-a="shift" data-n="-1" aria-label="Previous day">${ic('chevron-left','class="flip"')}</button><button class="icon-btn" data-a="shift" data-n="1" aria-label="Next day">${ic('chevron-right','class="flip"')}</button></div>`:''}</div>
+   ${ds.length?`<div class="tl stack">${ds.map(d=>`<div class="it" style="--c:${colr[d.st]}"><div class="card"><div class="row between"><div><p style="font-weight:700;color:var(--navy)">${fmtTime(d.hm)}</p><h3>${esc(d.m.name)} <span class="sub">${esc(d.m.strength)}</span></h3><p class="sub">${esc(d.m.doseAmount)}</p></div>${pill(d.st)}</div>
+   ${(d.st==='upcoming'||d.st==='due'||d.st==='missed')&&Sx.date<=today()?`<div class="row mt8" style="gap:8px"><button class="btn sm teal" data-a="take" data-k="${esc(d.key)}">${t('Mark as Taken')}</button><button class="btn sm soft" data-a="skip" data-k="${esc(d.key)}">${t('Skip')}</button></div>`:''}${d.st==='taken'||d.st==='skipped'?`<button class="link" data-a="undo" data-k="${esc(d.key)}">${t('Undo')}</button>`:''}</div></div>`).join('')}</div>`
+   :`<div class="empty"><div class="ei">${ic('calendar-check')}</div><p>${t('No doses scheduled for this day.')}</p></div>`}`;
+  return`<div class="scrollv stack gap16 fade-in"><div class="row between"><h1>${t('Schedule')}</h1><button class="btn sm soft" data-a="pick" data-d="${today()}">${t('Today')}</button></div>
+  <div class="seg">${['daily','weekly','monthly'].map(m=>`<button class="${Sx.mode===m?'on':''}" data-a="smode" data-v="${m}">${t(m[0].toUpperCase()+m.slice(1))}</button>`).join('')}</div>
+  ${body}${day}<div class="legend"><span><i style="background:var(--ok)"></i>${t('Taken')}</span><span><i style="background:var(--blue)"></i>${t('Upcoming')}</span><span><i style="background:var(--err)"></i>${t('Missed')}</span><span><i style="background:var(--gray)"></i>${t('Skipped')}</span></div></div>`};
+
+V.refills=()=>{const a=me(),act=a.meds.filter(m=>m.isActive),ord={bad:0,warn:1,ok:2};
+  const list=act.map(m=>({m,s:supply(m)})).sort((x,y)=>ord[x.s.lvl]-ord[y.s.lvl]);
+  return`<div class="scrollv stack gap16 fade-in"><h1>${t('Refills')}</h1><p class="muted">${t('Supply is estimated from your recorded doses and your schedule. MediTrack never orders medicines for you.')}</p>
+  ${list.length?list.map(({m,s})=>{const pct=s.days==null?Math.min(100,m.quantity/Math.max(1,m.threshold*3)*100):Math.min(100,s.days/30*100);const col={ok:'var(--ok)',warn:'var(--warn)',bad:'var(--err)'}[s.lvl];
+   return`<div class="card stack gap8"><div class="row between"><button class="row" style="background:none;border:0;padding:0;font:inherit;color:inherit;cursor:pointer;text-align:start" data-a="med" data-id="${m.id}"><span class="medic">${ic(FORM_IC[m.form]||'pill')}</span><div><h3>${esc(m.name)} ${esc(m.strength)}</h3><p class="sub">${m.quantity} ${t('available')}${s.use?' · '+t('{u} per day',{u:+s.use.toFixed(2)}):' · '+t('As needed')}</p></div></button></div>
+   <div class="row between"><span class="pill ${LVL[s.lvl][1]}">${t(LVL[s.lvl][0])}</span><b style="color:var(--navy)">${s.days!=null?t('{n} days',{n:s.days}):'—'}</b></div><div class="bar"><i style="width:${pct}%;background:${col}"></i></div>
+   <div class="row" style="gap:8px"><button class="btn sm" data-a="refill" data-id="${m.id}">${ic('package-plus')}${t('Mark as Refilled')}</button><button class="btn sm soft" data-a="qty" data-id="${m.id}">${t('Update quantity')}</button></div></div>`}).join('')
+  :`<div class="empty"><div class="ei">${ic('package')}</div><p>${t('Add a medication to track its supply.')}</p></div>`}
+  <section class="stack gap8"><h2>${t('Refill history')}</h2><div class="card list" style="padding:4px 16px">${(a.refills||[]).length?a.refills.slice().reverse().map(r=>{const m=a.meds.find(x=>x.id===r.medId);return`<div class="li" style="cursor:default"><span class="medic t" style="width:36px;height:36px">${ic('package-check')}</span><div class="grow"><p style="font-weight:500">${esc(m?m.name+' '+m.strength:t('Deleted medication'))}</p><p class="sub">${fmtDate(r.date)}${r.notes?' · '+esc(r.notes):''}</p></div><b style="color:var(--ok)">${r.added>=0?'+':''}${r.added}</b></div>`}).join(''):`<p class="sub" style="padding:12px 0">${t('No refills recorded yet.')}</p>`}</div></section></div>`};
+
+const NICON={reminder:'bell-ring',refill:'package',schedule:'calendar-clock',caregiver:'users',pharmacist:'message-circle',announce:'megaphone'};
+V.notifs=()=>{const a=me(),f=UI.nf||'all',list=a.notifs.filter(n=>f==='all'||n.type===f);
+  return`${top(t('Notifications'),`<button class="icon-btn" data-a="nav" data-v="set-notif" aria-label="${t('Notification preferences')}">${ic('settings-2')}</button>`)}<div class="scrollv stack gap16 fade-in">
+  <div class="chips" style="flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px">${[['all','All'],['reminder','Reminders'],['refill','Refill alerts'],['schedule','Schedule changes'],['caregiver','Caregiver activity'],['pharmacist','Pharmacist replies'],['announce','Announcements']].map(([k,l])=>`<button class="chip${f===k?' on':''}" style="flex:none" data-a="nf" data-v="${k}">${t(l)}</button>`).join('')}</div>
+  ${list.length?`<button class="link" style="align-self:flex-end" data-a="readall">${t('Mark all as read')}</button><div class="card list" style="padding:4px 12px">${list.map(n=>`<div class="li" style="cursor:default;align-items:flex-start"><span class="medic${n.read?'':' t'}" style="width:40px;height:40px">${ic(NICON[n.type]||'bell')}</span><div class="grow" data-a="readone" data-id="${n.id}" style="cursor:pointer"><p style="font-weight:${n.read?500:700}">${esc(n.title)}</p><p class="sub">${esc(n.message)}</p><p class="sub" style="font-size:11px">${fmtDT(n.at)}</p></div><button class="icon-btn" style="box-shadow:none;background:none" data-a="delnotif" data-id="${n.id}" aria-label="${t('Delete')}">${ic('x')}</button></div>`).join('')}</div>`
+  :`<div class="empty"><div class="ei">${ic('bell-off')}</div><p>${t('No notifications here yet.')}</p></div>`}</div>`};
+
+V.edu=()=>{const q=(UI.q||'').toLowerCase(),list=S.articles.filter(x=>!q||(x.title+' '+x.generic).toLowerCase().includes(q));
+  return`${top(t('Medicine information'))}<div class="scrollv stack gap16 fade-in">
+  <label class="f"><span class="sr" style="position:absolute;left:-9999px">${t('Search medicines')}</span><input class="inp" id="eduq" value="${esc(UI.q||'')}" placeholder="${t('Search medicines')}" data-in="q"></label>
+  ${list.length?list.map(x=>`<button class="card tap" style="text-align:start;font:inherit;color:inherit" data-a="article" data-id="${x.id}"><h3>${esc(x.title)}</h3><p class="sub">${esc(x.generic)}</p><p class="sub mt8">${t('Reviewed by')} ${esc(x.reviewer)} · ${fmtDate(x.reviewed)}</p></button>`).join('')
+  :`<div class="card stack gap8"><div class="row">${ic('book-dashed','style="color:var(--blue)"')}<h3>${q?t('No reviewed entry for “{q}” yet',{q:esc(UI.q)}):t('No reviewed entries yet')}</h3></div>
+    <p class="sub">${t('MediTrack only shows medicine information written or approved by a pharmacist reviewer, with its source and review date. It never generates drug information automatically.')}</p>
+    <p class="sub">${t('Meanwhile, these public, professionally reviewed resources may help:')}</p>
+    <a class="link" href="https://medlineplus.gov/druginformation.html" target="_blank" rel="noopener">MedlinePlus Drugs (U.S. National Library of Medicine) ↗</a><a class="link" href="https://www.nhs.uk/medicines/" target="_blank" rel="noopener">NHS Medicines A–Z ↗</a>
+    <button class="btn sm soft mt8" style="align-self:flex-start" data-a="nav" data-v="chat">${ic('message-circle-question')}${t('Ask a Pharmacist')}</button></div>`}
+  ${disc()}</div>`};
+V.article=()=>{const x=S.articles.find(z=>z.id===UI.view.id);if(!x)return V.edu();
+  const secs=[['General description','desc'],['Common uses','uses'],['General administration information','admin'],['Storage instructions','storage'],['Common side effects','side'],['Important precautions','prec'],['When to seek medical help','help']];
+  return`${top(x.title)}<div class="scrollv stack gap16 fade-in"><div class="card info stack gap8"><p class="sub"><b>${t('Source')}:</b> ${esc(x.source)}</p><p class="sub"><b>${t('Reviewed by')}:</b> ${esc(x.reviewer)} · <b>${t('Last reviewed')}:</b> ${fmtDate(x.reviewed)}</p></div>
+  <div class="card" style="padding:0 16px">${secs.filter(s=>x[s[1]]).map((s,i)=>`<details class="acc"${i===0?' open':''}><summary>${t(s[0])}${ic('chevron-down')}</summary><div>${esc(x[s[1]])}</div></details>`).join('')}</div>
+  <div class="card row" style="background:var(--errbg);border:0">${ic('siren','style="color:var(--err)"')}<p class="sub" style="color:var(--ink)">${t('For questions about your own treatment, speak to your pharmacist or prescriber. Do not start, stop or change a medicine based on this page.')}</p></div>${disc()}</div>`};
+
+function myConvo(a){let c=S.convos.find(x=>x.patientId===a.id);return c}
+V.chat=()=>{const a=me(),c=myConvo(a),ph=c&&c.pharmacistId&&S.accounts[c.pharmacistId];
+  return`${top(t('Pharmacist support'))}<div class="scrollv stack gap16 fade-in">
+  <div class="card row">${ph?`<span class="avatar">${ic('user-round-check')}</span><div style="flex:1"><h3>${esc(ph.name)}</h3><p class="sub">${esc(ph.license||t('Credentials not provided'))}${ph.demo?' · '+t('fictional demo account'):''}</p></div><span class="pill s-taken">${t('Licensed pharmacist')}</span>`
+   :`<span class="avatar" style="background:var(--line);color:var(--sub)">${ic('user-round')}</span><div style="flex:1"><h3>${t('No pharmacist assigned yet')}</h3><p class="sub">${t('Your question will wait in the queue until a qualified pharmacist joins the service and picks it up. Replies come only from real pharmacists — never automated.')}</p></div>`}</div>
+  <div class="card row" style="background:var(--errbg);border:0">${ic('siren','style="color:var(--err)"')}<p class="sub" style="color:var(--ink)">${t('Non-urgent questions only. For urgent symptoms, call emergency services or go to the nearest emergency department.')}</p></div>
+  ${c&&c.messages.length?`<div class="msgs">${c.messages.map(mm=>`<div class="msg ${mm.from===a.id?'me':'them'}">${esc(mm.text)}<small>${mm.from===a.id?t('You'):esc((S.accounts[mm.from]||{}).name||'Pharmacist')} · ${fmtDT(mm.at)}</small></div>`).join('')}</div>${c.status==='resolved'?`<p class="sub" style="text-align:center">${t('Marked as resolved by the pharmacist. Send a new message to reopen.')}</p>`:''}`
+   :`<div class="stack gap8"><p class="sub">${t('Example questions')}</p>${['How should I store this medication?','What does this prescription instruction mean?','Can you explain a medication\'s common side effects?'].map(q=>`<button class="chip" style="text-align:start;min-height:44px;border-radius:12px" data-a="sugg" data-q="${esc(t(q))}">${esc(t(q))}</button>`).join('')}</div>`}</div>
+  <form class="composer" data-f="msg"><input class="inp" name="text" id="msgtext" placeholder="${t('Type your question…')}" autocomplete="off" value="${esc(UI.form.text||'')}"><button class="btn" aria-label="${t('Send')}" style="width:48px;padding:0">${ic('send','class="flip"')}</button></form>`};
+
+V.profile=()=>{const a=me();const item=(i,l,v,extra='')=>`<button class="li" data-a="nav" data-v="${v}" ${extra}>${ic(i,'style="color:var(--blue)"')}<span class="grow">${t(l)}</span>${ic('chevron-right','class="flip" style="color:var(--gray)"')}</button>`;
+  const inv=S.invites.filter(x=>x.email===a.email&&x.status==='pending');
+  return`<div class="scrollv stack gap16 fade-in"><h1>${t('Profile')}</h1>
+  <div class="card row"><span class="avatar" style="width:60px;height:60px;font-size:22px">${esc((a.name||'?').slice(0,1).toUpperCase())}</span><div style="flex:1"><h2>${esc(a.name)}</h2><p class="sub">${esc(a.email)}</p><p class="sub">${esc(a.phone||'—')}</p></div><button class="icon-btn" data-a="nav" data-v="set-account" aria-label="${t('Edit profile')}">${ic('pencil')}</button></div>
+  ${inv.length?`<div class="card info stack gap8"><h3>${t('Caregiver invitations')}</h3>${inv.map(x=>`<div class="row between"><p class="sub" style="color:var(--ink)">${esc((S.accounts[x.patientId]||{}).name||'')} ${t('invited you as a caregiver')}</p><div class="row" style="gap:6px"><button class="btn sm teal" data-a="inv-acc" data-id="${x.id}">${t('Accept')}</button><button class="btn sm soft" data-a="inv-dec" data-id="${x.id}">${t('Decline')}</button></div></div>`).join('')}</div>`:''}
+  ${S.invites.some(x=>x.caregiverId===a.id&&x.status==='accepted')?`<div class="card list" style="padding:4px 16px"><p class="sub" style="padding-top:10px">${t('People I support')}</p>${S.invites.filter(x=>x.caregiverId===a.id&&x.status==='accepted').map(x=>`<button class="li" data-a="nav" data-v="careview" data-id="${x.id}">${ic('heart-handshake','style="color:var(--teal)"')}<span class="grow">${esc((S.accounts[x.patientId]||{}).name||'')}</span>${ic('chevron-right','class="flip"')}</button>`).join('')}</div>`:''}
+  <p class="sub" style="font-weight:600">${t('Account')}</p><div class="card list" style="padding:0 16px">${item('user-pen','Edit profile','set-account')}${item('key-round','Change password','set-password')}${item('mail','Manage email','set-account')}</div>
+  <p class="sub" style="font-weight:600">${t('Notifications')}</p><div class="card list" style="padding:0 16px">${item('bell','Notification preferences','set-notif')}</div>
+  <p class="sub" style="font-weight:600">${t('Privacy and Security')}</p><div class="card list" style="padding:0 16px">${item('users','Caregivers','care')}${item('monitor-smartphone','Connected devices','set-devices')}${item('shield','Permissions','set-perms')}${item('scroll-text','Audit log','set-audit')}${item('download','Download personal data','set-data')}${item('user-x','Delete account','set-delete')}</div>
+  <p class="sub" style="font-weight:600">${t('Application')}</p><div class="card list" style="padding:0 16px">${item('languages','Language','set-app')}${item('sun-moon','Theme','set-app')}${item('life-buoy','Help center','legal','data-k="help"')}${item('file-text','Terms and conditions','legal','data-k="terms"')}${item('lock','Privacy policy','legal','data-k="privacy"')}${item('info','About MediTrack','legal','data-k="about"')}${item('headset','Contact support','legal','data-k="contact"')}</div>
+  ${a.demo?`<button class="btn block soft" data-a="resetdemo">${ic('rotate-ccw')}${t('Reset Demo Data')}</button>`:''}
+  <button class="btn block ghost" style="color:var(--err)" data-a="logout">${ic('log-out','class="flip"')}${t('Log out')}</button>
+  <p class="sub" style="text-align:center">${t('Saved on this device')} · MediTrack 1.0</p></div>`};
+
+const tog=(name,on,label,sub='')=>`<label class="row between" style="min-height:52px;cursor:pointer"><span><span style="font-weight:500">${t(label)}</span>${sub?`<br><span class="sub">${t(sub)}</span>`:''}</span><span class="toggle"><input type="checkbox" data-set="${name}" ${on?'checked':''}><span></span></span></label>`;
+V['set-notif']=()=>{const s=me().settings;return`${top(t('Notification preferences'))}<div class="scrollv stack gap16 fade-in"><div class="card stack" style="gap:4px">${tog('reminders',s.reminders,'Reminders','Dose reminders at scheduled times')}${tog('refillAlerts',s.refillAlerts,'Refill alerts','When supply runs low')}</div>
+  <div class="card stack">${fld('sound','Reminder sound',{type:'select',options:[['chime','Chime'],['soft','Soft bell'],['none','Silent']],value:s.sound})}${fld('snooze','Snooze duration',{type:'select',options:[[5,'5 min'],[10,'10 min'],[15,'15 min'],[30,'30 min']],value:s.snooze})}${fld('upcomingHeads','Heads-up before a dose',{type:'select',options:[[0,'Off'],[10,'10 min'],[15,'15 min'],[30,'30 min']],value:s.upcomingHeads})}${fld('grace','Grace period before a dose shows as missed',{type:'select',options:[[60,'1 hour'],[120,'2 hours'],[180,'3 hours'],[240,'4 hours']],value:s.grace})}<button class="btn sm soft" style="align-self:flex-start" data-a="testsound">${ic('volume-2')}${t('Test sound')}</button></div>
+  <p class="sub">${t('Reminders show while MediTrack is open. Background alerts on a locked phone need the native mobile app (Expo) and operating-system permission.')}</p></div>`};
+V['set-account']=()=>{const a=me();if(!UI.formInit){UI.formInit=1;Object.assign(UI.form,{name:a.name,email:a.email,phone:a.phone})}return`${top(t('Edit profile'))}<div class="scrollv"><form class="stack gap16" data-f="account" novalidate>${fld('name','Full name')}${fld('email','Email address',{type:'email'})}${fld('phone','Phone number',{type:'tel',opt:1})}<button class="btn block">${t('Save')}</button></form></div>`};
+V['set-password']=()=>`${top(t('Change password'))}<div class="scrollv"><form class="stack gap16" data-f="password" novalidate>${fld('old','Current password',{type:'password'})}${fld('password','New password',{type:'password',ac:'new-password'})}${fld('confirm','Confirm password',{type:'password',ac:'new-password'})}<button class="btn block">${t('Save')}</button></form></div>`;
+V['set-app']=()=>{const a=me();return`${top(t('Settings'))}<div class="scrollv stack gap16 fade-in"><div class="card stack"><p style="font-weight:600">${t('Language')}</p><div class="seg" style="grid-template-columns:1fr 1fr"><button class="${LANG==='en'?'on':''}" data-a="setlang" data-v="en">English</button><button class="${LANG==='ar'?'on':''}" data-a="setlang" data-v="ar">العربية</button></div></div>
+  <div class="card stack"><p style="font-weight:600">${t('Theme')}</p><div class="seg">${['light','dark','system'].map(x=>`<button class="${a.theme===x?'on':''}" data-a="settheme" data-v="${x}">${t(x[0].toUpperCase()+x.slice(1))}</button>`).join('')}</div></div><p class="sub">${t('Time zone')}: ${esc(a.tz)}</p></div>`};
+V['set-devices']=()=>`${top(t('Connected devices'))}<div class="scrollv stack gap16"><div class="card row">${ic('smartphone','style="color:var(--blue)"')}<div style="flex:1"><h3>${t('This browser')}</h3><p class="sub" style="overflow-wrap:anywhere">${esc(navigator.userAgent.slice(0,90))}</p></div><span class="pill s-taken">${t('Current')}</span></div><p class="sub">${t('Device sessions across phones appear here once Supabase Auth is connected.')}</p></div>`;
+V['set-perms']=()=>{const p=('Notification' in window)?Notification.permission:'unsupported';return`${top(t('Permissions'))}<div class="scrollv stack gap16"><div class="card stack"><div class="row between"><div><h3>${t('Notifications')}</h3><p class="sub">${t('Status')}: ${esc(p)}</p></div>${p==='default'?`<button class="btn sm" data-a="askperm">${t('Allow')}</button>`:''}</div><p class="sub">${t('In-app reminders always work while MediTrack is open. System notifications depend on your browser and may be blocked inside embedded viewers.')}</p></div></div>`};
+V['set-audit']=()=>{const a=me();return`${top(t('Audit log'))}<div class="scrollv stack gap16"><p class="sub">${t('A record of important changes to your medicines and who can access them.')}</p><div class="card list" style="padding:4px 16px">${(a.audit||[]).length?a.audit.map(x=>`<div class="li" style="cursor:default"><div class="grow"><p style="font-weight:500">${esc(x.action)}</p><p class="sub">${esc(x.detail||'')} · ${fmtDT(x.at)}</p></div></div>`).join(''):`<p class="sub" style="padding:12px 0">${t('Nothing recorded yet.')}</p>`}</div></div>`};
+V['set-data']=()=>{const a=me();const data=JSON.stringify({profile:{name:a.name,email:a.email,phone:a.phone,createdAt:a.createdAt,timezone:a.tz},medications:a.meds,doses:a.doses,refills:a.refills,notifications:a.notifs,audit:a.audit},null,2);
+  return`${top(t('Download personal data'))}<div class="scrollv stack gap16"><p class="sub">${t('Your complete MediTrack record in JSON format. Copy it and save it wherever you like.')}</p><button class="btn" data-a="copydata">${ic('copy')}${t('Copy my data')}</button><textarea class="inp" id="datadump" readonly style="min-height:300px;font:12px/1.4 ui-monospace,monospace">${esc(data)}</textarea></div>`};
+V['set-delete']=()=>`${top(t('Delete account'))}<div class="scrollv stack gap16"><div class="card" style="background:var(--errbg);border:0"><h3 style="color:var(--err)">${t('This cannot be undone')}</h3><p class="sub mt8" style="color:var(--ink)">${t('Your profile, medicines, dose history, refills, messages and caregiver links will be permanently removed.')}</p></div><form class="stack gap16" data-f="delete" novalidate>${fld('password','Password',{type:'password'})}<button class="btn block danger">${t('Delete my account permanently')}</button></form></div>`;
+
+const PERMS=[['list','View medication list'],['schedule','View medication schedule'],['reminders','Receive medication reminders'],['history','View dose history'],['refills','Receive refill notifications']];
+V.care=()=>{const a=me(),mine=S.invites.filter(x=>x.patientId===a.id&&x.status!=='revoked'&&x.status!=='declined');
+  return`${top(t('Caregivers'))}<div class="scrollv stack gap16 fade-in"><p class="muted">${t('Share selected information with someone you trust. They see only what you allow, only after they accept, and you can revoke access at any time. Caregivers can never change your medication instructions.')}</p>
+  ${mine.map(x=>`<div class="card stack gap8"><div class="row between"><div><h3>${esc(x.email)}</h3><p class="sub">${t('Invited')} ${fmtDT(x.at)}</p></div><span class="pill ${x.status==='accepted'?'s-taken':'s-upcoming'}">${t(x.status==='accepted'?'Accepted':'Pending')}</span></div><p class="sub">${x.perms.map(p=>t(PERMS.find(q=>q[0]===p)[1])).join(' · ')}</p><button class="btn sm ghost" style="align-self:flex-start;color:var(--err)" data-a="revoke" data-id="${x.id}">${t('Revoke')}</button></div>`).join('')}
+  <form class="card stack gap16" data-f="invite" novalidate><h3>${t('Invite caregiver')}</h3>${fld('email','Email address',{type:'email'})}<div class="stack gap8"><p style="font-size:13px;font-weight:600">${t('What can they see?')}</p>${PERMS.map(([k,l])=>`<label class="check"><input type="checkbox" name="p_${k}" ${['list','schedule'].includes(k)?'checked':''}><span>${t(l)}</span></label>`).join('')}</div>${UI.errs.perms?`<span class="err">${esc(UI.errs.perms)}</span>`:''}
+  <label class="check"><input type="checkbox" name="consent"><span>${t('I consent to sharing the selected information with this person.')}</span></label>${UI.errs.consent?`<span class="err">${esc(UI.errs.consent)}</span>`:''}<button class="btn block">${ic('send','class="flip"')}${t('Send invitation')}</button>
+  <p class="sub">${t('In this version, invitations reach caregivers who sign in to MediTrack on the same account store. Email delivery needs the Supabase backend.')}</p></form></div>`};
+V.careview=()=>{const x=S.invites.find(i=>i.id===UI.view.id);const p=x&&S.accounts[x.patientId];if(!p||x.status!=='accepted')return`${top('')}<div class="scrollv"><p>${t('Access is no longer available.')}</p></div>`;
+  const ds=dosesFor(p,today());return`${top(p.name)}<div class="scrollv stack gap16"><div class="card info"><p class="sub" style="color:var(--ink)">${t('Read-only view shared by {n}.',{n:esc(p.name)})}</p></div>
+  ${x.perms.includes('list')?`<h2>${t('Medications')}</h2>${p.meds.filter(m=>m.isActive).map(m=>`<div class="card"><h3>${esc(m.name)} ${esc(m.strength)}</h3><p class="sub">${esc(m.doseAmount)} · ${esc(freqLabel(m))}</p></div>`).join('')}`:''}
+  ${x.perms.includes('schedule')?`<h2>${t('Today')}</h2>${ds.map(d=>`<div class="card row between"><div><b>${fmtTime(d.hm)}</b> ${esc(d.m.name)}</div>${x.perms.includes('history')?pill(d.st):''}</div>`).join('')||`<p class="sub">${t('No doses scheduled for this day.')}</p>`}`:''}
+  ${x.perms.includes('refills')?`<h2>${t('Refills')}</h2>${p.meds.filter(m=>m.isActive).map(m=>{const s=supply(m);return`<div class="card row between"><span>${esc(m.name)}</span><span class="pill ${LVL[s.lvl][1]}">${t(LVL[s.lvl][0])}</span></div>`}).join('')}`:''}</div>`};
+
+const LEGAL={terms:['Terms and conditions','MediTrack is an organization and education tool for personal use. You are responsible for entering accurate information from your prescription or healthcare professional. MediTrack does not diagnose, prescribe, or recommend starting, stopping or changing any medicine. Pharmacist support is for non-urgent questions and is offered only when qualified pharmacists are available. This academic prototype must be reviewed against local health, data-protection, consumer-protection and professional-practice rules before any real-world launch.'],
+ privacy:['Privacy policy','We collect only what the features need: your name, email, optional phone number, the medicines you enter, dose records, refills and messages. Your data is not sold or used for advertising. Caregivers see only what you explicitly share, after accepting your invitation, and you can revoke access at any time. You can copy all your data or delete your account from Privacy and Security. In this version data is stored in your browser or your private Claude storage; the production design uses Supabase with row-level security and encrypted connections.'],
+ about:['About MediTrack','MediTrack — Smart Medication Management & Pharmacist Support Platform. “Helping people take the right medicine, at the right time.” An entrepreneurship project by a Clinical Pharmacy (Pharm-D) student, Faculty of Pharmacy, Mansoura University.'],
+ help:['Help center','Add a medicine: My Medicines → Add. Enter it exactly as written on your label.\n\nRecord a dose: tap Mark as Taken on Home or Schedule. Tap Undo to correct it.\n\nMissed a dose: never take a double dose to catch up. Check your leaflet or ask your pharmacist.\n\nRefills: when you collect more, tap Mark as Refilled and enter your new total.\n\nArabic: Profile → Language.'],
+ contact:['Contact support','Support requests will be handled by the MediTrack team once the service launches. For this academic prototype, contact the project owner through your faculty.']};
+V.legal=()=>{const L=LEGAL[UI.view.k]||LEGAL.about;return`${top(t(L[0]))}<div class="scrollv stack gap16 fade-in">${UI.view.k==='about'?`<div class="row" style="justify-content:center;padding:12px">${logoFull()}</div>`:''}<div class="card"><p style="white-space:pre-wrap">${esc(L[1])}</p></div>${disc()}</div>`};
+
+// pharmacist
+V.pharm=()=>{const a=me(),tab=UI.ptab||'open',qs=S.convos.filter(c=>tab==='open'?c.status!=='resolved':c.status==='resolved');
+  return`<div class="scrollv stack gap16 fade-in"><div class="row between">${logoFull()}<button class="icon-btn" data-a="logout" aria-label="${t('Log out')}">${ic('log-out','class="flip"')}</button></div>
+  <div class="card row"><span class="avatar">${ic('stethoscope')}</span><div style="flex:1"><h2>${esc(a.name)}</h2><p class="sub">${esc(a.license||t('Credentials pending verification'))}</p></div></div>
+  ${a.demo?`<div class="card info"><p class="sub" style="color:var(--ink)">${t('Demo pharmacist account. Answers you type here are shown to the demo patient as coming from this fictional account — use it to demonstrate the workflow only.')}</p></div>`:''}
+  <h1>${t('Pharmacist dashboard')}</h1><div class="seg">${[['open','Open questions'],['res','Resolved'],['art','Reviewed articles']].map(([k,l])=>`<button class="${tab===k?'on':''}" data-a="ptab" data-v="${k}">${t(l)}</button>`).join('')}</div>
+  ${tab==='art'?`<button class="btn" data-a="nav" data-v="artform">${ic('plus')}${t('Add reviewed article')}</button>${S.articles.map(x=>`<div class="card"><h3>${esc(x.title)}</h3><p class="sub">${esc(x.source)} · ${fmtDate(x.reviewed)}</p></div>`).join('')||`<p class="sub">${t('No articles yet. Only pharmacist-approved content appears to patients.')}</p>`}`
+  :qs.length?qs.map(c=>{const p=S.accounts[c.patientId]||{},last=c.messages[c.messages.length-1];return`<button class="card tap" style="text-align:start;font:inherit;color:inherit" data-a="nav" data-v="pconvo" data-id="${c.id}"><div class="row between"><h3>${esc(p.name||'Patient')}</h3><span class="pill ${c.status==='resolved'?'s-skipped':c.pharmacistId?'s-upcoming':'s-missed'}">${t(c.status==='resolved'?'Resolved':c.pharmacistId?'Assigned':'New')}</span></div><p class="sub mt8">${esc(last?last.text.slice(0,90):'')}</p><p class="sub" style="font-size:11px">${last?fmtDT(last.at):''}</p></button>`}).join('')
+  :`<div class="empty"><div class="ei">${ic('inbox')}</div><p>${t('No questions here.')}</p></div>`}</div>`};
+V.pconvo=()=>{const a=me(),c=S.convos.find(x=>x.id===UI.view.id);if(!c)return V.pharm();const p=S.accounts[c.patientId]||{meds:[]};
+  return`${top(p.name||'',`<button class="icon-btn" data-a="resolve" data-id="${c.id}" aria-label="${t('Mark resolved')}">${ic('check-check')}</button>`)}<div class="scrollv stack gap16">
+  <details class="card"><summary style="cursor:pointer;font-weight:600">${t('Medication list shared with you')}</summary><div class="stack gap8 mt8">${p.meds.filter(m=>m.isActive).map(m=>`<p class="sub" style="color:var(--ink)"><b>${esc(m.name)} ${esc(m.strength)}</b> — ${esc(m.doseAmount)}, ${esc(freqLabel(m))}${m.instructions?'. '+esc(m.instructions):''}</p>`).join('')||t('None')}</div></details>
+  <div class="msgs">${c.messages.map(mm=>`<div class="msg ${mm.from===a.id?'me':'them'}">${esc(mm.text)}<small>${esc((S.accounts[mm.from]||{}).name||'')} · ${fmtDT(mm.at)}</small></div>`).join('')}</div></div>
+  <form class="composer" data-f="reply"><input class="inp" name="text" placeholder="${t('Write a reply…')}" autocomplete="off"><button class="btn" style="width:48px;padding:0" aria-label="${t('Send')}">${ic('send','class="flip"')}</button></form>`};
+V.artform=()=>`${top(t('Add reviewed article'))}<div class="scrollv"><form class="stack gap16" data-f="article" novalidate><div class="card info"><p class="sub" style="color:var(--ink)">${t('Write in plain language from a trusted reference. Patients see your name, the source and the review date.')}</p></div>
+  ${fld('title','Medicine name')}${fld('generic','Generic name')}${fld('source','Source',{ph:'e.g. Summary of Product Characteristics'})}${fld('reviewed','Review date',{type:'date',value:today()})}
+  ${[['desc','General description'],['uses','Common uses'],['admin','General administration information'],['storage','Storage instructions'],['side','Common side effects'],['prec','Important precautions'],['help','When to seek medical help']].map(([k,l])=>fld(k,l,{type:'textarea'})).join('')}<button class="btn block">${t('Publish to patients')}</button></form></div>`;
+
+// ===================== modals =====================
+function modalHtml(){const M=UI.modal;if(!M)return'';const a=me();let b='';
+  if(M.type==='skip')b=`<h2>${t('Skip this dose?')}</h2><p class="sub mt8">${t('Optionally note why. This helps you and your pharmacist spot patterns.')}</p><div class="chips mt16">${['Forgot','Felt unwell','Ran out','Advised by my doctor','Other'].map(r=>`<button class="chip${UI.form.reason===r?' on':''}" data-a="reason" data-v="${r}">${t(r)}</button>`).join('')}</div><div class="row mt24" style="gap:12px"><button class="btn ghost" style="flex:1" data-a="mclose">${t('Cancel')}</button><button class="btn" style="flex:1" data-a="doskip">${t('Skip dose')}</button></div>`;
+  if(M.type==='refill'){const m=a.meds.find(x=>x.id===M.id);b=`<h2>${t('Mark as Refilled')}</h2><p class="sub">${esc(m.name+' '+m.strength)} · ${t('now')} ${m.quantity}</p><form class="stack gap16 mt16" data-f="refill" novalidate>${fld('newqty','New total quantity',{type:'number',attrs:'min="0" step="any" inputmode="decimal"'})}${fld('rdate','Refill date',{type:'date',value:today()})}${fld('rnotes','Notes',{opt:1})}<div class="row" style="gap:12px"><button type="button" class="btn ghost" style="flex:1" data-a="mclose">${t('Cancel')}</button><button class="btn" style="flex:1">${t('Save')}</button></div></form>`}
+  if(M.type==='qty'){const m=a.meds.find(x=>x.id===M.id);b=`<h2>${t('Update quantity')}</h2><p class="sub">${esc(m.name+' '+m.strength)}</p><form class="stack gap16 mt16" data-f="qty" novalidate>${fld('q','Quantity available',{type:'number',value:m.quantity,attrs:'min="0" step="any" inputmode="decimal"'})}<div class="row" style="gap:12px"><button type="button" class="btn ghost" style="flex:1" data-a="mclose">${t('Cancel')}</button><button class="btn" style="flex:1">${t('Save')}</button></div></form>`}
+  if(M.type==='confirm')b=`<h2>${esc(M.title)}</h2><p class="sub mt8">${esc(M.text)}</p><div class="row mt24" style="gap:12px"><button class="btn ghost" style="flex:1" data-a="mclose">${t('Cancel')}</button><button class="btn danger" style="flex:1" data-a="mok">${esc(M.ok)}</button></div>`;
+  return`<div class="sheet-bg" data-a="mbg"><div class="sheet" role="dialog" aria-modal="true"><div class="grab"></div>${b}</div></div>`}
+function toastHtml(){const T=UI.toast;if(!T)return'';return`<div class="toast" role="status"><div class="row">${ic(T.kind==='dose'?'bell-ring':T.kind==='refill'?'package':'check-circle-2')}<div style="flex:1"><p style="font-weight:600">${esc(T.text)}</p>${T.sub?`<p style="font-size:13px;opacity:.85">${esc(T.sub)}</p>`:''}</div><button class="icon-btn" style="background:none;box-shadow:none;color:#fff;width:32px;height:32px" data-a="tclose" aria-label="${t('Close')}">${ic('x')}</button></div>${T.key?`<div class="row mt8" style="gap:8px"><button class="btn sm p" data-a="take" data-k="${esc(T.key)}">${t('Mark as Taken')}</button><button class="btn sm" data-a="skip" data-k="${esc(T.key)}">${t('Skip')}</button><button class="btn sm" data-a="snooze" data-k="${esc(T.key)}">${t('Snooze')}</button></div>`:''}</div>`}
+
+// ===================== render =====================
+const TABS=[['home','house','Home'],['meds','pill','My Medicines'],['schedule','calendar-days','Schedule'],['refills','package','Refills'],['profile','user-round','Profile']];
+function applyTheme(){const a=me();const th=a?a.theme:'light';const dark=th==='dark'||(th==='system'&&matchMedia('(prefers-color-scheme: dark)').matches);document.getElementById('app').classList.toggle('dark',dark)}
+function render(){
+  const a=me();LANG=(a&&a.lang)||S.lang||LANG;document.documentElement.lang=LANG;document.documentElement.dir=LANG==='ar'?'rtl':'ltr';applyTheme();
+  let v=UI.view.v;
+  if(!a&&!['welcome','register','login','forgot','legal'].includes(v))v=UI.view.v='welcome';
+  if(a&&a.role==='patient'&&!a.onboarding.done&&v!=='legal')v='onboarding';
+  if(a&&a.role==='pharmacist'&&!['pharm','pconvo','artform','legal'].includes(v))v=UI.view.v='pharm';
+  if(a&&['welcome','register','login'].includes(v))v=UI.view.v=a.role==='pharmacist'?'pharm':'home';
+  const sc=document.querySelector('.scrollv'),keep=sc&&UI._lastV===v+(UI.view.id||'')?sc.scrollTop:0;
+  const tab=TABS.find(x=>x[0]===v);
+  const html=(a&&a.demo?`<div class="demo">${ic('flask-conical')}${t('Demo account — fictional sample data, not real patient information')}</div>`:'')+(V[v]||V.home)()+(tab&&a.role==='patient'?`<nav class="nav">${TABS.map(([k,i,l])=>`<button class="${k===v?'on':''}" data-a="tab" data-v="${k}" aria-current="${k===v?'page':'false'}">${ic(i)}<span>${t(l)}</span></button>`).join('')}</nav>`:'')+modalHtml()+toastHtml();
+  const app=document.getElementById('app');const ae=document.activeElement,aid=ae&&ae.id,sel=ae&&ae.selectionStart;
+  app.innerHTML=html;UI._lastV=v+(UI.view.id||'');
+  const sc2=app.querySelector('.scrollv');if(sc2&&keep)sc2.scrollTop=keep;
+  if(aid){const el=document.getElementById(aid);if(el){el.focus();try{if(sel!=null)el.setSelectionRange(sel,sel)}catch(e){}}}
+  if(window.lucide)lucide.createIcons();
+}
+
+// ===================== reminder engine =====================
+let actx=null;
+function chime(){const a=me();if(!a||a.settings.sound==='none')return;try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();const notes=a.settings.sound==='soft'?[660]:[784,988];notes.forEach((f,i)=>{const o=actx.createOscillator(),g=actx.createGain();o.frequency.value=f;o.type='sine';g.gain.setValueAtTime(0.0001,actx.currentTime+i*.18);g.gain.exponentialRampToValueAtTime(.18,actx.currentTime+i*.18+.02);g.gain.exponentialRampToValueAtTime(.0001,actx.currentTime+i*.18+.5);o.connect(g).connect(actx.destination);o.start(actx.currentTime+i*.18);o.stop(actx.currentTime+i*.18+.55)})}catch(e){}}
+function sysNotify(title,body){try{if('Notification' in window&&Notification.permission==='granted')new Notification(title,{body,tag:'meditrack'})}catch(e){}}
+function tick(){const a=me();if(!a||a.role!=='patient'||!a.onboarding.done||!a.settings.reminders)return;const now=Date.now();let changed=false;
+  for(const d of dosesFor(a,today())){if(d.prn||d.rec&&d.rec.status!=='snoozed')continue;
+    const sn=a.snooze&&a.snooze[d.key],fireAt=sn||d.dt,fk=d.key+'@'+fireAt;
+    if(now>=fireAt&&now-fireAt<a.settings.grace*60000&&!a.fired[fk]){a.fired[fk]=1;changed=true;const msg=t("It's time for your scheduled medication.");
+      notify(a,'reminder',msg,d.m.name+' '+d.m.strength+' — '+d.m.doseAmount+' · '+fmtTime(d.hm));toast({kind:'dose',text:msg,sub:d.m.name+' '+d.m.strength+' · '+d.m.doseAmount,key:d.key,keep:1});chime();sysNotify(msg,d.m.name+' '+d.m.strength)}
+    const hk=d.key+'@pre';if(a.settings.upcomingHeads&&!sn&&d.dt-now>0&&d.dt-now<=a.settings.upcomingHeads*60000&&!a.fired[hk]){a.fired[hk]=1;changed=true;notify(a,'reminder',t('You have an upcoming medication reminder.'),d.m.name+' · '+fmtTime(d.hm))}}
+  const cut=ymd(addDays(new Date(),-3));for(const k in a.fired)if(k.split('|')[1]<cut)delete a.fired[k];
+  if(changed){touch();if(!UI.toast)render()}}
+
+// ===================== actions =====================
+const findDose=k=>{const a=me(),[mid,ds]=k.split('|');return dosesFor(a,ds).find(d=>d.key===k)};
+const H={
+  back,nav:(el)=>{UI.form={};UI.formInit=false;UI.showPw=false;if(el.dataset.q!==undefined)UI.q=el.dataset.q;go({v:el.dataset.v,id:el.dataset.id,k:el.dataset.k})},
+  tab:el=>{UI.form={};UI.formInit=false;go({v:el.dataset.v})},
+  lang:()=>{LANG=LANG==='ar'?'en':'ar';S.lang=LANG;save();render()},
+  pw:()=>{UI.showPw=!UI.showPw;captureForm();render()},
+  demo:()=>demoLogin('patient'),'demo-ph':()=>demoLogin('pharmacist'),
+  'ob-pick':el=>{me().onboarding[el.dataset.k]=el.dataset.o;touch();render()},
+  'ob-next':()=>{const a=me(),q=OBQ[UI.obStep];if(q.k==='notif'&&a.onboarding.notif==='Yes, remind me'){a.settings.reminders=true;try{if('Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})}catch(e){}}if(q.k==='notif'&&a.onboarding.notif==='Not now')a.settings.reminders=false;UI.obStep++;touch();render()},
+  'ob-skip':()=>{UI.obStep++;render()},'ob-prev':()=>{UI.obStep=Math.max(0,UI.obStep-1);render()},
+  'ob-done':()=>{const a=me();a.onboarding.done=true;audit(a,'Onboarding completed','');notify(a,'announce',t('Welcome to MediTrack'),t('Add your first medication to start receiving reminders.'));touch();UI.obStep=0;go({v:'home'})},
+  take:el=>{const d=findDose(el.dataset.k);if(!d)return;recordDose(me(),d,'taken');if(UI.toast&&UI.toast.key===el.dataset.k)UI.toast=null;toast({text:t('Dose recorded'),sub:d.m.name+' · '+fmtTime(d.hm)})},
+  skip:el=>{UI.modal={type:'skip',key:el.dataset.k};UI.form={};if(UI.toast&&UI.toast.key)UI.toast=null;render()},
+  reason:el=>{UI.form.reason=el.dataset.v;render()},
+  doskip:()=>{const d=findDose(UI.modal.key);if(d)recordDose(me(),d,'skipped',UI.form.reason);UI.modal=null;UI.form={};render()},
+  snooze:el=>{const a=me(),k=el.dataset.k;a.snooze=a.snooze||{};a.snooze[k]=Date.now()+a.settings.snooze*60000;touch();UI.toast=null;toast({text:t('Snoozed for {n} minutes',{n:a.settings.snooze})})},
+  undo:el=>{const d=findDose(el.dataset.k);if(d){recordDose(me(),d,null);render()}},
+  med:el=>go({v:'med',id:el.dataset.id}),
+  editmed:el=>{UI.form={};UI.formInit=false;go({v:'medform',id:el.dataset.id})},
+  medfilter:el=>{UI.medFilter=el.dataset.v;render()},
+  wd:el=>{captureForm();const i=+el.dataset.i,w=UI.form.weekdays;const j=w.indexOf(i);j>=0?w.splice(j,1):w.push(i);w.sort();render()},
+  addtime:()=>{captureForm();UI.form.times.push('12:00');render()},rmtime:el=>{captureForm();UI.form.times.splice(+el.dataset.i,1);render()},
+  archive:el=>{const a=me(),m=a.meds.find(x=>x.id===el.dataset.id);m.isActive=!m.isActive;m.updatedAt=Date.now();audit(a,m.isActive?'Medication restored':'Medication archived',m.name);notify(a,'schedule',t('Schedule updated'),m.name+(m.isActive?' — '+t('restored'):' — '+t('archived')));touch();render()},
+  delmed:el=>{const m=me().meds.find(x=>x.id===el.dataset.id);UI.modal={type:'confirm',title:t('Delete {n}?',{n:m.name}),text:t('This removes the medicine and its dose history. Archive it instead if you may need the history.'),ok:t('Delete'),fn:()=>{const a=me();a.meds=a.meds.filter(x=>x.id!==m.id);for(const k in a.doses)if(k.startsWith(m.id+'|'))delete a.doses[k];audit(a,'Medication deleted',m.name);touch();go({v:'meds'})}};render()},
+  prn:el=>{const a=me(),m=a.meds.find(x=>x.id===el.dataset.id),n=new Date(),hm=pad(n.getHours())+':'+pad(n.getMinutes()),key=m.id+'|'+today()+'|'+hm;if(a.doses[key]){toast({text:t('Already logged this minute')});return}
+    a.doses[key]={status:'taken',at:Date.now(),prn:true,qty:amt(m)};m.quantity=Math.max(0,+(m.quantity-amt(m)).toFixed(2));checkRefill(a,m);touch();toast({text:t('Dose logged'),sub:m.name+' · '+fmtTime(hm)})},
+  refill:el=>{UI.modal={type:'refill',id:el.dataset.id};UI.form={};render()},qty:el=>{UI.modal={type:'qty',id:el.dataset.id};UI.form={};render()},
+  mclose:()=>{UI.modal=null;UI.form={};render()},mbg:(el,e)=>{if(e.target===el){UI.modal=null;render()}},mok:()=>{const f=UI.modal.fn;UI.modal=null;f()},
+  tclose:()=>{UI.toast=null;render()},
+  smode:el=>{UI.sched.mode=el.dataset.v;render()},pick:el=>{UI.sched.date=el.dataset.d;if(UI.view.v!=='schedule')go({v:'schedule'});else render()},
+  shift:el=>{UI.sched.date=ymd(addDays(parseYmd(UI.sched.date),+el.dataset.n));render()},
+  shiftm:el=>{const d=parseYmd(UI.sched.date);UI.sched.date=ymd(new Date(d.getFullYear(),d.getMonth()+ +el.dataset.n,1));render()},
+  nf:el=>{UI.nf=el.dataset.v;render()},readall:()=>{me().notifs.forEach(n=>n.read=true);touch();render()},
+  readone:el=>{const n=me().notifs.find(x=>x.id===el.dataset.id);if(n){n.read=true;touch();render()}},delnotif:el=>{const a=me();a.notifs=a.notifs.filter(x=>x.id!==el.dataset.id);touch();render()},
+  article:el=>go({v:'article',id:el.dataset.id}),
+  sugg:el=>{UI.form.text=el.dataset.q;render();const i=document.getElementById('msgtext');if(i)i.focus()},
+  setlang:el=>{const a=me();a.lang=LANG=el.dataset.v;S.lang=LANG;touch();render()},settheme:el=>{me().theme=el.dataset.v;touch();render()},
+  testsound:()=>{captureSettings();chime()},askperm:()=>{try{Notification.requestPermission().then(()=>render()).catch(()=>{})}catch(e){}},
+  copydata:()=>{const v=document.getElementById('datadump').value;audit(me(),'Personal data exported','');touch();navigator.clipboard.writeText(v).then(()=>toast({text:t('Copied to clipboard')}),()=>{const el=document.getElementById('datadump');el.select();toast({text:t('Select all and copy the text')})})},
+  revoke:el=>{const a=me(),x=S.invites.find(i=>i.id===el.dataset.id);UI.modal={type:'confirm',title:t('Revoke access?'),text:t('{e} will immediately lose access to your information.',{e:x.email}),ok:t('Revoke'),fn:()=>{x.status='revoked';audit(a,'Caregiver access revoked',x.email);if(x.caregiverId&&S.accounts[x.caregiverId])notify(S.accounts[x.caregiverId],'caregiver',t('Caregiver access ended'),a.name);touch();render()}};render()},
+  'inv-acc':el=>{const a=me(),x=S.invites.find(i=>i.id===el.dataset.id);x.status='accepted';x.caregiverId=a.id;const p=S.accounts[x.patientId];if(p){audit(p,'Caregiver accepted invitation',a.email);notify(p,'caregiver',t('Caregiver connected'),a.name+' '+t('accepted your invitation'))}touch();render()},
+  'inv-dec':el=>{const x=S.invites.find(i=>i.id===el.dataset.id);x.status='declined';const p=S.accounts[x.patientId];if(p)audit(p,'Caregiver declined invitation',x.email);touch();render()},
+  resolve:el=>{const c=S.convos.find(x=>x.id===el.dataset.id);c.status='resolved';const p=S.accounts[c.patientId];if(p)notify(p,'pharmacist',t('Question resolved'),t('Your pharmacist marked your question as resolved.'));touch();go({v:'pharm'})},
+  ptab:el=>{UI.ptab=el.dataset.v;render()},
+  resetdemo:()=>{UI.modal={type:'confirm',title:t('Reset demo data?'),text:t('All sample medicines, doses and refills return to their starting state.'),ok:t('Reset'),fn:()=>{const a=me();seedDemo(a);S.convos=S.convos.filter(c=>c.patientId!==a.id);touch();toast({text:t('Demo data reset')});go({v:'home'})}};render()},
+  logout:()=>{const a=me();if(a)audit(a,'Logged out','');S.session=null;touch();UI.stack=[];UI.form={};go({v:'welcome'},false)},
+};
+function captureForm(){const f=document.querySelector('form[data-f]');if(!f)return;for(const el of f.elements){if(!el.name)continue;if(el.type==='checkbox')UI.form[el.name]=el.checked;else if(/^time\d+$/.test(el.name)){UI.form.times=UI.form.times||[];UI.form.times[+el.name.slice(4)]=el.value}else UI.form[el.name]=el.value}}
+function captureSettings(){const a=me();for(const el of document.querySelectorAll('select[name]')){if(['sound'].includes(el.name))a.settings[el.name]=el.value;if(['snooze','grace','upcomingHeads'].includes(el.name))a.settings[el.name]=+el.value}touch()}
+
+// ===================== forms =====================
+const F={
+  async register(){const f=UI.form,e={};if(!f.name||f.name.trim().length<2)e.name=t('Please enter your full name.');if(!emailOk(f.email||''))e.email=t('Enter a valid email address.');else if(Object.values(S.accounts).some(a=>a.email===f.email.trim().toLowerCase()))e.email=t('An account with this email already exists.');
+    if(pwScore(f.password||'')<4||(f.password||'').length<8)e.password=t('Use at least 8 characters including upper and lower case letters and a number.');if(f.confirm!==f.password)e.confirm=t('Passwords do not match.');if(f.phone&&!/^[+\d][\d\s-]{6,}$/.test(f.phone))e.phone=t('Enter a valid phone number.');if(!f.terms)e.terms=t('Please accept the Terms and Privacy Policy.');
+    if(Object.keys(e).length){UI.errs=e;render();return}
+    const salt=uid(),a=newAccount({name:f.name.trim(),email:f.email.trim().toLowerCase(),phone:(f.phone||'').trim(),salt,hash:await sha(salt+f.password),lang:LANG});audit(a,'Account created','');S.accounts[a.id]=a;S.session={uid:a.id,remember:true};UI.form={};UI.obStep=0;touch();go({v:'onboarding'},false)},
+  async login(){const f=UI.form,e={};const a=Object.values(S.accounts).find(x=>x.email===(f.email||'').trim().toLowerCase());
+    if(!a||a.hash!==await sha(a.salt+(f.password||''))){UI.errs={_:t('Email or password is incorrect.')};render();return}
+    S.session={uid:a.id,remember:f.remember!==false};audit(a,'Logged in','');UI.form={};touch();go({v:a.role==='pharmacist'?'pharm':'home'},false)},
+  med(){const f=UI.form,e={},a=me();
+    if(!f.name.trim())e.name=t('Required');if(!f.strength.trim())e.strength=t('Required');if(!f.doseAmount.trim())e.doseAmount=t('Required');if(!f.startDate)e.startDate=t('Required');
+    if(f.endDate&&f.startDate&&f.endDate<f.startDate)e.endDate=t('End date must be after the start date.');
+    const q=parseFloat(f.quantity);if(!(q>=0))e.quantity=t('Enter 0 or more.');const th=parseFloat(f.threshold);if(!(th>=0))e.threshold=t('Enter 0 or more.');
+    const fx=FREQS.find(x=>x[0]===f.frequency);let times=(f.times||[]).filter(Boolean);
+    if(fx[2]){times=times.slice(0,fx[2]);while(times.length<fx[2])times.push('');if(times.some(x=>!x))e.times=t('Enter {n} times.',{n:fx[2]})}
+    if(f.frequency==='days'){if(!f.weekdays.length)e.weekdays=t('Choose at least one day.');if(!times.length)e.times=t('Add at least one time.')}
+    if(f.frequency==='hours'){const h=+f.everyHours;if(!(h>=1&&h<=24&&Number.isInteger(h)))e.everyHours=t('Enter a whole number from 1 to 24.');times=[times[0]||'08:00']}
+    if(new Set(times).size!==times.length)e.times=t('Each scheduled time must be different.');
+    if(Object.keys(e).length){UI.errs=e;render();const first=document.querySelector('.bad,.err');if(first)first.scrollIntoView({block:'center'});return}
+    const data={name:f.name.trim(),generic:f.generic.trim(),brand:f.brand.trim(),strength:f.strength.trim(),form:f.form,doseAmount:f.doseAmount.trim(),route:f.route,frequency:f.frequency,times:f.frequency==='prn'?[]:times.sort(),everyHours:+f.everyHours||8,weekdays:f.weekdays||[],startDate:f.startDate,endDate:f.endDate||'',quantity:q,threshold:th,instructions:f.instructions.trim(),notes:f.notes.trim(),prescriber:f.prescriber.trim(),updatedAt:Date.now()};
+    let m=UI.view.id&&a.meds.find(x=>x.id===UI.view.id);
+    if(m){Object.assign(m,data);audit(a,'Medication edited',m.name);notify(a,'schedule',t('Schedule updated'),m.name+' — '+t('reminders recalculated'))}
+    else{m=Object.assign({id:uid(),isActive:true,createdAt:Date.now()},data);a.meds.push(m);audit(a,'Medication added',m.name)}
+    a.refillLevel[m.id]='ok';checkRefill(a,m);UI.form={};UI.formInit=false;touch();UI.stack=[];UI.view={v:'meds'};toast({text:t('Medication saved')});go({v:'med',id:m.id})},
+  refill(){const f=UI.form,a=me(),m=a.meds.find(x=>x.id===UI.modal.id),n=parseFloat(f.newqty);if(!(n>=0)){UI.errs={newqty:t('Enter 0 or more.')};render();return}
+    a.refills=a.refills||[];a.refills.push({id:uid(),medId:m.id,date:f.rdate||today(),added:+(n-m.quantity).toFixed(2),notes:(f.rnotes||'').trim()});m.quantity=n;a.refillLevel[m.id]='ok';checkRefill(a,m);audit(a,'Refill recorded',m.name+' → '+n);UI.modal=null;UI.form={};touch();toast({text:t('Refill saved')})},
+  qty(){const a=me(),m=a.meds.find(x=>x.id===UI.modal.id),n=parseFloat(UI.form.q);if(!(n>=0)){UI.errs={q:t('Enter 0 or more.')};render();return}m.quantity=n;checkRefill(a,m);audit(a,'Quantity updated',m.name+' → '+n);UI.modal=null;UI.form={};touch();render()},
+  msg(){const a=me(),txt=(UI.form.text||'').trim();if(!txt)return;let c=myConvo(a);if(!c){c={id:uid(),patientId:a.id,pharmacistId:null,status:'open',createdAt:Date.now(),messages:[]};S.convos.push(c)}
+    c.status='open';c.messages.push({from:a.id,text:txt.slice(0,2000),at:Date.now()});UI.form={};touch();render();const sc=document.querySelector('.scrollv');if(sc)sc.scrollTop=sc.scrollHeight},
+  reply(){const a=me(),c=S.convos.find(x=>x.id===UI.view.id),txt=(UI.form.text||'').trim();if(!txt)return;c.pharmacistId=a.id;c.messages.push({from:a.id,text:txt.slice(0,2000),at:Date.now()});const p=S.accounts[c.patientId];if(p)notify(p,'pharmacist',t('New reply from your pharmacist'),txt.slice(0,80));UI.form={};touch();render();const sc=document.querySelector('.scrollv');if(sc)sc.scrollTop=sc.scrollHeight},
+  article(){const f=UI.form,e={};for(const k of['title','generic','source','reviewed','desc'])if(!(f[k]||'').trim())e[k]=t('Required');if(Object.keys(e).length){UI.errs=e;render();return}
+    const a=me();S.articles.push({id:uid(),title:f.title.trim(),generic:f.generic.trim(),source:f.source.trim(),reviewed:f.reviewed,reviewer:a.name,desc:f.desc,uses:f.uses||'',admin:f.admin||'',storage:f.storage||'',side:f.side||'',prec:f.prec||'',help:f.help||''});UI.form={};UI.ptab='art';touch();go({v:'pharm'})},
+  account(){const f=UI.form,a=me(),e={};if(!f.name||f.name.trim().length<2)e.name=t('Please enter your full name.');const em=(f.email||'').trim().toLowerCase();if(!emailOk(em))e.email=t('Enter a valid email address.');else if(Object.values(S.accounts).some(x=>x.email===em&&x.id!==a.id))e.email=t('An account with this email already exists.');
+    if(Object.keys(e).length){UI.errs=e;render();return}a.name=f.name.trim();if(a.email!==em)audit(a,'Email changed',em);a.email=em;a.phone=(f.phone||'').trim();audit(a,'Profile updated','');touch();UI.form={};UI.formInit=false;toast({text:t('Profile saved')});back()},
+  async password(){const f=UI.form,a=me(),e={};if(a.hash!==await sha(a.salt+(f.old||'')))e.old=t('Current password is incorrect.');if(pwScore(f.password||'')<4||(f.password||'').length<8)e.password=t('Use at least 8 characters including upper and lower case letters and a number.');if(f.confirm!==f.password)e.confirm=t('Passwords do not match.');
+    if(Object.keys(e).length){UI.errs=e;render();return}a.salt=uid();a.hash=await sha(a.salt+f.password);audit(a,'Password changed','');touch();UI.form={};toast({text:t('Password changed')});back()},
+  async delete(){const a=me();if(a.hash!==await sha(a.salt+(UI.form.password||''))){UI.errs={password:t('Password is incorrect.')};render();return}
+    delete S.accounts[a.id];S.convos=S.convos.filter(c=>c.patientId!==a.id);S.invites=S.invites.filter(x=>x.patientId!==a.id&&x.caregiverId!==a.id);S.session=null;UI.form={};touch();go({v:'welcome'},false)},
+  invite(){const f=UI.form,a=me(),e={};const em=(f.email||'').trim().toLowerCase();if(!emailOk(em))e.email=t('Enter a valid email address.');else if(em===a.email)e.email=t('You cannot invite yourself.');
+    const perms=PERMS.map(p=>p[0]).filter(k=>f['p_'+k]);if(!perms.length)e.perms=t('Choose at least one permission.');if(!f.consent)e.consent=t('Please confirm your consent.');
+    if(Object.keys(e).length){UI.errs=e;render();return}S.invites.push({id:uid(),patientId:a.id,email:em,perms,status:'pending',at:Date.now()});audit(a,'Caregiver invited',em+' ('+perms.join(', ')+')');notify(a,'caregiver',t('Invitation sent'),em);UI.form={};touch();toast({text:t('Invitation sent')})},
+};
+
+// ===================== events =====================
+const app=document.getElementById('app');
+app.addEventListener('click',e=>{const el=e.target.closest('[data-a]');if(!el)return;if(el.dataset.a==='mbg'&&e.target!==el)return;const fn=H[el.dataset.a];if(fn){if(el.tagName==='BUTTON'&&el.type!=='submit'||el.tagName!=='BUTTON')e.preventDefault();fn(el,e)}});
+app.addEventListener('submit',e=>{e.preventDefault();const f=e.target.dataset.f;captureForm();if(F[f])F[f]()});
+app.addEventListener('input',e=>{const el=e.target;
+  if(el.dataset.in==='q'){UI.q=el.value;render();return}
+  if(el.closest('form[data-f]')&&el.name){if(el.type==='checkbox')UI.form[el.name]=el.checked;else if(/^time\d+$/.test(el.name)){UI.form.times[+el.name.slice(4)]=el.value}else UI.form[el.name]=el.value;
+    if(el.name==='password'&&UI.view.v==='register'){const bar=app.querySelector('.bar i');const sc=pwScore(el.value);if(bar){bar.style.width=sc*20+'%';bar.style.background=['var(--err)','var(--err)','var(--warn)','var(--warn)','var(--ok)','var(--ok)'][sc]}}}
+});
+app.addEventListener('change',e=>{const el=e.target;
+  if(el.dataset.set){me().settings[el.dataset.set]=el.checked;touch();return}
+  if(el.name==='frequency'&&UI.view.v==='medform'){captureForm();const fx=FREQS.find(x=>x[0]===el.value);const n=fx[2]||1;const def=['08:00','20:00','14:00','02:00'];const T=UI.form.times.filter(Boolean);
+    if(fx[2]){while(T.length<n)T.push(n===3?['08:00','14:00','20:00'][T.length]:n===4?['06:00','12:00','18:00','22:00'][T.length]:def[T.length]);UI.form.times=T.slice(0,n).sort()}else if(el.value==='days'&&!T.length)UI.form.times=['08:00'];render();return}
+  if(UI.view.v==='set-notif'&&el.tagName==='SELECT'){captureSettings();return}
+});
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change',()=>render());
+
+// ===================== boot =====================
+loadLocal();LANG=S.lang||'en';
+if(me())UI.view={v:me().role==='pharmacist'?'pharm':'home'};
+render();setInterval(tick,20000);setTimeout(tick,1500);
+setInterval(()=>{if(me()&&['home','schedule'].includes(UI.view.v)&&!UI.modal&&!(document.activeElement&&document.activeElement.tagName==='INPUT'))render()},60000);
+if('serviceWorker' in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+window.__mt={S:()=>S,UI,F,H};
+}
+</script>
+</body>
+</html>
